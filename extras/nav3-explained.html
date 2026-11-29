@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Navigation 3 и передача данных — Punchline</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #eef4ff;
+      --text: #172033;
+      --muted: #667085;
+      --line: #dbe4f0;
+      --accent: #315efb;
+      --accent-deep: #2448c9;
+      --accent-soft: #e8edff;
+      --teal: #087f8c;
+      --teal-soft: #e4f7f8;
+      --amber: #9a6700;
+      --amber-soft: #fff5d6;
+      --code-bg: #101827;
+      --code-text: #e5edf9;
+      --code-muted: #91a4bd;
+      --shadow: 0 18px 48px rgba(24, 39, 75, .10);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(49, 94, 251, .14), transparent 28rem),
+        radial-gradient(circle at 94% 8%, rgba(8, 127, 140, .12), transparent 26rem),
+        linear-gradient(180deg, #f8fbff 0%, var(--bg) 32rem);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.72;
+      min-height: 100vh;
+    }
+
+    a { color: var(--accent-deep); }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 56px 0 80px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(28px, 5vw, 64px);
+      color: #fff;
+      border-radius: 30px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.08), transparent 45%),
+        linear-gradient(125deg, #142b72 0%, #315efb 55%, #087f8c 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 380px;
+      height: 380px;
+      right: -120px;
+      bottom: -210px;
+      border: 1px solid rgba(255,255,255,.23);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 42px rgba(255,255,255,.05),
+        0 0 0 84px rgba(255,255,255,.035);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 18px;
+      padding: 7px 12px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      background: rgba(255,255,255,.09);
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #7ff1e5;
+      box-shadow: 0 0 0 4px rgba(127,241,229,.16);
+    }
+
+    h1 {
+      max-width: 830px;
+      margin: 0;
+      font-size: clamp(2.1rem, 5vw, 4.6rem);
+      line-height: 1.04;
+      letter-spacing: -.045em;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 24px 0 0;
+      color: rgba(255,255,255,.84);
+      font-size: clamp(1rem, 1.6vw, 1.2rem);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .pill {
+      display: inline-flex;
+      padding: 8px 13px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 10px;
+      background: rgba(255,255,255,.09);
+      color: rgba(255,255,255,.92);
+      font-size: .86rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 30px;
+      align-items: start;
+      margin-top: 32px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 20px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 8px 22px rgba(31, 48, 77, .06);
+      backdrop-filter: blur(14px);
+    }
+
+    .toc strong {
+      display: block;
+      margin-bottom: 10px;
+      font-size: .79rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 0 7px 13px;
+      border-left: 2px solid transparent;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      border-left-color: var(--accent);
+      color: var(--accent-deep);
+      outline: none;
+    }
+
+    main { min-width: 0; }
+
+    section {
+      margin-bottom: 24px;
+      padding: clamp(22px, 4vw, 38px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 8px 28px rgba(31, 48, 77, .055);
+      scroll-margin-top: 20px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(1.45rem, 2.8vw, 2rem);
+      line-height: 1.2;
+      letter-spacing: -.025em;
+    }
+
+    h3 {
+      margin: 30px 0 12px;
+      font-size: 1.16rem;
+      line-height: 1.35;
+    }
+
+    p { margin: 0 0 14px; }
+    p:last-child { margin-bottom: 0; }
+
+    code {
+      padding: .15em .42em;
+      border: 1px solid #d8e1ef;
+      border-radius: 6px;
+      background: #f0f4fa;
+      color: #23385f;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: .88em;
+      overflow-wrap: anywhere;
+    }
+
+    pre {
+      margin: 16px 0 20px;
+      padding: 20px 22px;
+      overflow: auto;
+      border: 1px solid #263650;
+      border-radius: 14px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+      font: .9rem/1.65 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      tab-size: 4;
+    }
+
+    pre code {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 22px 0 0;
+    }
+
+    .summary-card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fff, #f8faff);
+    }
+
+    .summary-card b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--accent-deep);
+      font-size: .83rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .summary-card span {
+      color: var(--muted);
+      font-size: .93rem;
+      line-height: 1.55;
+    }
+
+    .callout {
+      margin: 20px 0;
+      padding: 16px 18px 16px 20px;
+      border: 1px solid #c9d8ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: var(--surface-soft);
+    }
+
+    .callout.warn {
+      border-color: #ead58a;
+      border-left-color: #c88a00;
+      background: var(--amber-soft);
+    }
+
+    .callout.ok {
+      border-color: #a9ded9;
+      border-left-color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .callout b { display: inline-block; margin-bottom: 4px; }
+
+    .stack {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8faff;
+      font: .87rem/1.45 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    .stack .node {
+      padding: 7px 10px;
+      border: 1px solid #bfceef;
+      border-radius: 8px;
+      background: #fff;
+      color: #20345b;
+    }
+
+    .stack .node.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+      font-weight: 700;
+    }
+
+    .stack .arrow { color: #8a9bb7; }
+
+    .flow {
+      display: grid;
+      gap: 12px;
+      margin: 20px 0;
+      counter-reset: step;
+    }
+
+    .flow-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfcff;
+      counter-increment: step;
+    }
+
+    .flow-step::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: .9rem;
+    }
+
+    .flow-step b { display: block; margin-bottom: 3px; }
+    .flow-step span { color: var(--muted); font-size: .93rem; }
+
+    .table-wrap { overflow-x: auto; margin: 18px 0; }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: .94rem;
+    }
+
+    th, td {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f2f6fd;
+      color: #34415c;
+      font-size: .82rem;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcff; }
+
+    .route-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .route {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg, #ffffff, #f7faff);
+    }
+
+    .route b {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--accent-deep);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: .98rem;
+    }
+
+    .route p { color: var(--muted); font-size: .92rem; }
+
+    .file {
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    .file::before {
+      content: "↳ ";
+      color: #9aa8bc;
+    }
+
+    .formula {
+      margin: 18px 0;
+      padding: 18px;
+      border: 1px dashed #b9c8e8;
+      border-radius: 12px;
+      background: #f7faff;
+      text-align: center;
+      font: .95rem/1.7 "SFMono-Regular", Consolas, monospace;
+      color: #263d66;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .mini-card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfcff;
+    }
+
+    .mini-card h3 { margin: 0 0 8px; font-size: 1rem; }
+    .mini-card p { color: var(--muted); font-size: .92rem; }
+
+    ul, ol { margin: 10px 0 16px; padding-left: 24px; }
+    li { margin: 7px 0; }
+    li::marker { color: var(--accent); }
+
+    .footer {
+      margin-top: 28px;
+      padding: 24px 4px 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: .88rem;
+    }
+
+    .footer a { color: var(--accent-deep); }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+      .toc a { display: inline-block; margin-right: 12px; border-left: 0; padding-left: 0; }
+      .summary { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .page { width: min(100% - 20px, 1180px); padding-top: 10px; }
+      .hero { border-radius: 20px; }
+      section { border-radius: 16px; }
+      .route-grid, .two-col { grid-template-columns: 1fr; }
+      pre { margin-left: -8px; margin-right: -8px; border-radius: 10px; font-size: .8rem; }
+      th, td { padding: 10px 12px; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c1321;
+        --surface: #121c2e;
+        --surface-soft: #172542;
+        --text: #e8eef8;
+        --muted: #9aabc2;
+        --line: #26354c;
+        --accent: #7895ff;
+        --accent-deep: #a8bbff;
+        --accent-soft: #17274c;
+        --teal: #5bd4d9;
+        --teal-soft: #102e33;
+        --amber: #f0c45b;
+        --amber-soft: #332912;
+        --shadow: 0 20px 54px rgba(0, 0, 0, .34);
+      }
+
+      body {
+        background:
+          radial-gradient(circle at 8% 0%, rgba(69, 104, 255, .18), transparent 28rem),
+          radial-gradient(circle at 94% 8%, rgba(8, 127, 140, .15), transparent 26rem),
+          linear-gradient(180deg, #0d1728 0%, var(--bg) 32rem);
+      }
+
+      .toc, section { background: rgba(18, 28, 46, .92); }
+      .summary-card, .route, .mini-card, .flow-step { background: #142035; }
+      .hero { background: linear-gradient(125deg, #122352 0%, #315efb 55%, #087f8c 100%); }
+      code { border-color: #33445e; background: #1a273b; color: #c8d7ff; }
+      .stack { background: #101b2e; }
+      .stack .node { border-color: #3a4f71; background: #17243a; color: #d5e1f4; }
+      .stack .node.active { border-color: #7895ff; background: #1b2d56; color: #cbd7ff; }
+      th { background: #17243a; color: #c3d0e4; }
+      tbody tr:hover { background: #162238; }
+      .formula { border-color: #3b5072; background: #101b2e; color: #c7d6ef; }
+      .callout { border-color: #31517b; }
+      .callout.warn { border-color: #5b4d25; border-left-color: #d0a32b; }
+      .callout.ok { border-color: #225f66; border-left-color: #5bd4d9; }
+    }
+
+    @media print {
+      :root { --bg: #fff; --surface: #fff; --text: #111; --muted: #555; --line: #d5dbe5; }
+      body { background: #fff; font-size: 10.5pt; }
+      .page { width: 100%; padding: 0; }
+      .hero { border-radius: 12px; padding: 24px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .layout { display: block; margin-top: 16px; }
+      .toc { display: none; }
+      section { break-inside: avoid; box-shadow: none; border-radius: 10px; padding: 18px; margin-bottom: 12px; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; font-size: 8.5pt; }
+      .footer { margin-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">Punchline · Android · Compose</div>
+      <h1>Как работает Navigation 3 и передача данных</h1>
+      <p>
+        Разбор текущей архитектуры проекта: типизированный back stack, переходы между четырьмя экранами,
+        передача <code>PunchlineState</code> и роль ViewModel.
+      </p>
+      <div class="hero-meta">
+        <span class="pill">Navigation 3 · 1.2.0</span>
+        <span class="pill">Compose</span>
+        <span class="pill">Kotlin Serialization</span>
+        <span class="pill">По исходникам проекта</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Оглавление">
+        <strong>На странице</strong>
+        <a href="#summary">Коротко</a>
+        <a href="#routes">Маршруты как состояние</a>
+        <a href="#backstack">Back stack</a>
+        <a href="#transitions">Переходы</a>
+        <a href="#data">Передача данных</a>
+        <a href="#viewmodels">ViewModel</a>
+        <a href="#restore">Поворот и перезапуск</a>
+        <a href="#result">Итог</a>
+      </nav>
+
+      <main>
+        <section id="summary">
+          <h2>Коротко</h2>
+          <p>
+            В Navigation 3 навигация — это <strong>обычный список ключей</strong>. В проекте каждый ключ
+            одновременно описывает экран и хранит данные, необходимые этому экрану.
+          </p>
+          <div class="formula">
+            backStack.last() → текущий экран<br>
+            backStack.add(...) → переход вперёд<br>
+            backStack.removeLastOrNull() → переход назад
+          </div>
+          <div class="summary">
+            <div class="summary-card">
+              <b>Маршрут</b>
+              <span>Типизированный объект <code>StartRoute</code>, <code>ContentRoute</code> и т. д.</span>
+            </div>
+            <div class="summary-card">
+              <b>Экран</b>
+              <span>Composable, который выбирается по типу последнего маршрута в стеке.</span>
+            </div>
+            <div class="summary-card">
+              <b>Данные</b>
+              <span>Хранятся прямо в полях маршрута: настройки, профиль, шутки, резервная копия.</span>
+            </div>
+          </div>
+          <div class="callout ok">
+            <b>Главная идея</b><br>
+            Здесь нет XML-графа и строковых argument bundle. Передача данных — это создание нового
+            типизированного маршрута с нужными полями.
+          </div>
+        </section>
+
+        <section id="routes">
+          <h2>Маршруты как состояние</h2>
+          <p class="file">src/main/java/com/example/a1lab/navigation/PunchlineRoutes.kt</p>
+          <p>Все маршруты образуют закрытую иерархию и реализуют <code>NavKey</code>:</p>
+          <pre><code>@Serializable
+sealed interface PunchlineRoute : NavKey</code></pre>
+          <p>
+            Закрытая иерархия означает, что компилятор знает все экраны приложения. Каждый маршрут —
+            immutable <code>data class</code>, поэтому переход создаёт новое значение, а не изменяет старое.
+          </p>
+          <div class="route-grid">
+            <article class="route">
+              <b>StartRoute</b>
+              <p>Настройки оформления и необязательный зарегистрированный аккаунт.</p>
+            </article>
+            <article class="route">
+              <b>RegistrationRoute</b>
+              <p>Настройки, которые должны сохраниться при переходе в регистрацию.</p>
+            </article>
+            <article class="route">
+              <b>ContentRoute</b>
+              <p>Полный снимок <code>PunchlineState</code>: профиль, настройки, шутки и копия.</p>
+            </article>
+            <article class="route">
+              <b>SettingsRoute</b>
+              <p>Снимок <code>PunchlineState</code> для экрана настроек.</p>
+            </article>
+          </div>
+          <p style="margin-top:18px">
+            Аннотация <code>@Serializable</code> нужна не для ручного JSON-обмена между экранами, а для
+            сохранения и восстановления back stack при смене конфигурации и смерти процесса.
+          </p>
+        </section>
+
+        <section id="backstack">
+          <h2>Где создаётся back stack</h2>
+          <p class="file">src/main/java/com/example/a1lab/MainActivity.kt</p>
+          <p>Внутри <code>setContent</code> создаётся начальное состояние навигации:</p>
+          <pre><code>val backStack = rememberNavBackStack(StartRoute())</code></pre>
+          <p>При первом запуске стек содержит один маршрут:</p>
+          <div class="stack">
+            <span class="node active">StartRoute(settings, account = null)</span>
+          </div>
+          <p>
+            <code>rememberNavBackStack()</code> создаёт наблюдаемый Compose-список. Изменение списка
+            запускает пересборку интерфейса и пересчёт набора экранов.
+          </p>
+          <p>Стек передаётся в <code>NavDisplay</code>:</p>
+          <pre><code>NavDisplay(
+    backStack = backStack,
+    onBack = { ... },
+    entryProvider = entryProvider {
+        entry&lt;StartRoute&gt; { route -&gt; ... }
+        entry&lt;RegistrationRoute&gt; { route -&gt; ... }
+        entry&lt;ContentRoute&gt; { route -&gt; ... }
+        entry&lt;SettingsRoute&gt; { route -&gt; ... }
+    }
+)</code></pre>
+          <p>
+            <code>entryProvider</code> работает как типизированный аналог <code>when</code>: по классу
+            маршрута он создаёт соответствующий <code>NavEntry</code>, а затем вызывает Composable экрана.
+          </p>
+          <div class="callout">
+            <b>Какой экран виден?</b><br>
+            По умолчанию используется стратегия одного экрана. Отображается <strong>последний элемент</strong>
+            back stack; предыдущие маршруты остаются в истории для возврата.
+          </div>
+        </section>
+
+        <section id="transitions">
+          <h2>Переходы между экранами</h2>
+
+          <h3>Start → Registration</h3>
+          <pre><code>backStack.add(RegistrationRoute(route.settings))</code></pre>
+          <div class="stack">
+            <span class="node">StartRoute(settings, account = null)</span>
+            <span class="arrow">→</span>
+            <span class="node">StartRoute(settings, account = null)</span>
+            <span class="arrow">+</span>
+            <span class="node active">RegistrationRoute(settings)</span>
+          </div>
+          <p>Новый экран добавляется поверх старого. Системная кнопка «Назад» удалит регистрацию и вернёт старт.</p>
+
+          <h3>Registration → назад</h3>
+          <pre><code>backStack.removeLastOrNull()</code></pre>
+          <div class="stack">
+            <span class="node active">StartRoute(settings, account = null)</span>
+          </div>
+
+          <h3>Registration → успешная регистрация</h3>
+          <pre><code>backStack[0] = StartRoute(route.settings, account)
+
+while (backStack.size &gt; 1) {
+    backStack.removeAt(backStack.lastIndex)
+}</code></pre>
+          <div class="stack">
+            <span class="node">StartRoute(...)</span>
+            <span class="arrow">+</span>
+            <span class="node">RegistrationRoute(settings)</span>
+            <span class="arrow">⇒</span>
+            <span class="node active">StartRoute(settings, account)</span>
+          </div>
+          <p>
+            Стартовый маршрут заменяется на новый, уже содержащий зарегистрированный аккаунт. Регистрация
+            удаляется из истории. При возврате на старт логин, имя и аватар уже известны.
+          </p>
+
+          <h3>Start → Content после входа</h3>
+          <pre><code>onAuthenticated = { state -&gt;
+    backStack[0] = ContentRoute(state)
+}</code></pre>
+          <div class="stack">
+            <span class="node">StartRoute(...)</span>
+            <span class="arrow">⇒</span>
+            <span class="node active">ContentRoute(state)</span>
+          </div>
+          <p>
+            Экран входа <strong>заменяется</strong> экраном данных. Если стек состоял только из старта,
+            после замены системная кнопка «Назад» закрывает Activity, а не возвращает форму входа.
+          </p>
+
+          <h3>Content → Settings</h3>
+          <pre><code>onOpenSettings = { state -&gt;
+    backStack.add(SettingsRoute(state))
+}</code></pre>
+          <div class="stack">
+            <span class="node">ContentRoute(state)</span>
+            <span class="arrow">+</span>
+            <span class="node active">SettingsRoute(state)</span>
+          </div>
+          <p>В настройки передаётся полный снимок текущего доменного состояния.</p>
+
+          <h3>Settings → Content</h3>
+          <pre><code>backStack.removeLastOrNull()</code></pre>
+          <div class="stack">
+            <span class="node active">ContentRoute(state)</span>
+          </div>
+          <p>Кнопка «Назад» удаляет верхний маршрут настроек. Пользователь возвращается к данным.</p>
+
+          <h3>Изменения из Settings попадают в Content</h3>
+          <p>
+            <code>SettingsFragment</code> передаёт снимок после изменения своего состояния через
+            <code>onStateChanged</code>:
+          </p>
+          <pre><code>onStateChanged = { state -&gt;
+    updateContent(backStack, state)
+}</code></pre>
+          <p>Внутри <code>updateContent()</code> заменяется скрытый маршрут данных:</p>
+          <pre><code>val index = backStack.indexOfLast { it is ContentRoute }
+
+if (index &gt;= 0) {
+    backStack[index] = ContentRoute(state)
+}</code></pre>
+          <div class="stack">
+            <span class="node">ContentRoute(oldState)</span>
+            <span class="arrow">⇒</span>
+            <span class="node">ContentRoute(newState)</span>
+            <span class="arrow">|</span>
+            <span class="node active">SettingsRoute(oldState)</span>
+          </div>
+          <p>
+            Пока настройки остаются видимыми, <code>ContentRoute</code> под ними уже содержит новое состояние.
+            После удаления настроек актуальный экран данных оказывается наверху.
+          </p>
+        </section>
+
+        <section id="data">
+          <h2>Как передаются данные</h2>
+          <p>В проекте используются два независимых, но связанных механизма.</p>
+
+          <div class="two-col">
+            <div class="mini-card">
+              <h3>1. Аргументы маршрута</h3>
+              <p>
+                Между экранами передаются типизированные объекты: <code>AppSettings</code>,
+                <code>RegisteredAccount</code>, <code>PunchlineState</code>.
+              </p>
+            </div>
+            <div class="mini-card">
+              <h3>2. События ViewModel</h3>
+              <p>
+                UI получает результаты операций через <code>StateFlow</code> и <code>Channel</code>:
+                успешный вход, регистрация, snackbar-сообщения.
+              </p>
+            </div>
+          </div>
+
+          <h3>Основной поток данных</h3>
+          <div class="flow">
+            <div class="flow-step">
+              <div><b>Настройки → старт</b><span>Начальный <code>StartRoute</code> содержит <code>AppSettings</code>.</span></div>
+            </div>
+            <div class="flow-step">
+              <div><b>Старт → регистрация</b><span>Передаётся <code>route.settings</code>.</span></div>
+            </div>
+            <div class="flow-step">
+              <div><b>Регистрация → старт</b><span>Возвращается <code>RegisteredAccount</code> в новом <code>StartRoute</code>.</span></div>
+            </div>
+            <div class="flow-step">
+              <div><b>Вход → данные</b><span><code>StartViewModel</code> отправляет событие с готовым <code>PunchlineState</code>.</span></div>
+            </div>
+            <div class="flow-step">
+              <div><b>Данные → настройки</b><span>Передаётся полный снимок <code>model.snapshot()</code>.</span></div>
+            </div>
+            <div class="flow-step">
+              <div><b>Настройки → данные</b><span>Новое состояние записывается в скрытый <code>ContentRoute</code>.</span></div>
+            </div>
+          </div>
+
+          <h3>Почему это удобно</h3>
+          <ul>
+            <li>Аргументы экрана имеют Kotlin-тип, поэтому несовпадение типов обнаруживается компилятором.</li>
+            <li>Не требуется вручную преобразовывать значения в строки и обратно.</li>
+            <li>Маршрут можно сериализовать и восстановить после смерти процесса.</li>
+            <li>Текущее состояние приложения видно прямо в back stack.</li>
+          </ul>
+
+          <div class="callout warn">
+            <b>Практический нюанс</b><br>
+            <code>SettingsRoute</code> хранит исходный снимок состояния. Изменения отображаются через
+            <code>SettingsViewModel</code>, а обновляется скрытый <code>ContentRoute</code>. Сам верхний
+            <code>SettingsRoute</code> не заменяется, поэтому незавершённые изменения не закрепляются в нём.
+          </div>
+        </section>
+
+        <section id="viewmodels">
+          <h2>Где находятся ViewModel</h2>
+          <p>В каждом определении экрана вызывается <code>viewModel()</code> с ключом и фабрикой:</p>
+          <pre><code>val model: ContentViewModel = viewModel(
+    key = "content-${route.state.hashCode()}",
+    factory = viewModelFactory {
+        initializer { ContentViewModel(route.state) }
+    }
+)</code></pre>
+          <p>Используемые ключи:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Экран</th><th>Ключ ViewModel</th><th>Начальные данные</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Start</td><td><code>start-&lt;login&gt;</code></td><td><code>settings</code>, <code>account</code></td></tr>
+                <tr><td>Registration</td><td><code>registration</code></td><td>Пустая форма</td></tr>
+                <tr><td>Content</td><td><code>content-&lt;hashCode&gt;</code></td><td>Полный <code>route.state</code></td></tr>
+                <tr><td>Settings</td><td><code>settings-&lt;hashCode&gt;</code></td><td>Полный <code>route.state</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout warn">
+            <b>Текущая область жизни</b><br>
+            В <code>NavDisplay</code> не подключён <code>rememberViewModelStoreNavEntryDecorator()</code>.
+            Поэтому <code>viewModel()</code> использует ближайший owner из композиции — owner Activity.
+          </div>
+          <p>Следствия такой схемы:</p>
+          <ul>
+            <li>ViewModel переживает поворот экрана.</li>
+            <li>ViewModel не освобождается сразу при удалении маршрута из back stack.</li>
+            <li>Он живёт до завершения Activity или смерти процесса.</li>
+            <li>Разные экземпляры различаются ключами.</li>
+            <li><code>RegistrationViewModel</code> с постоянным ключом может сохранять старые поля между повторными открытиями формы.</li>
+          </ul>
+          <p>
+            Ключ <code>content-${route.state.hashCode()}</code> меняется вместе с содержимым состояния. Поэтому
+            при замене <code>ContentRoute</code> на новое состояние создаётся новый <code>ContentViewModel</code>.
+            Так новые настройки попадают в экран данных. Однако старые ViewModel остаются в Activity store.
+          </p>
+        </section>
+
+        <section id="restore">
+          <h2>Что происходит при повороте и перезапуске</h2>
+          <p>
+            <code>rememberNavBackStack()</code> сохраняет весь список маршрутов, а не только текущий экран.
+            Каждый маршрут сериализуется вместе со своими полями.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Событие</th><th>Back stack</th><th>ViewModel</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Изменение конфигурации</td>
+                  <td>Восстанавливается</td>
+                  <td>Сохраняется Activity</td>
+                </tr>
+                <tr>
+                  <td>Смерть процесса</td>
+                  <td>Восстанавливается из сериализованных маршрутов</td>
+                  <td>Создаётся заново</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>После смерти процесса сохранятся только данные, которые были закреплены в маршрутах:</p>
+          <ul>
+            <li>текущий экран и порядок истории;</li>
+            <li>профиль в <code>StartRoute.account</code>;</li>
+            <li>настройки;</li>
+            <li>шутки и резервная копия в <code>ContentRoute</code> / <code>SettingsRoute</code>.</li>
+          </ul>
+          <p>
+            Незавершённый ввод формы без <code>SavedStateHandle</code> смерть процесса не переживёт.
+          </p>
+        </section>
+
+        <section id="result">
+          <h2>Итоговая модель</h2>
+          <p>Navigation 3 в проекте работает как <strong>типизированный стек состояния приложения</strong>:</p>
+          <pre><code>backStack.last()            → какой экран показать
+backStack.add(route)        → перейти вперёд
+backStack.removeLastOrNull() → вернуться назад
+backStack[index] = route    → заменить экран или его состояние</code></pre>
+          <p>
+            Данные передаются самими маршрутами. <code>StartRoute</code> несёт настройки и аккаунт,
+            <code>ContentRoute</code> и <code>SettingsRoute</code> — доменное состояние. <code>entryProvider</code>
+            выбирает Composable по типу маршрута, а ViewModel обслуживает ввод и локальную логику.
+          </p>
+          <div class="callout ok">
+            <b>Архитектурный вывод</b><br>
+            Схема последовательная и наглядная: переход — это изменение списка маршрутов, а маршрут —
+            типизированный контейнер данных экрана. Главный нюанс — ViewModel сейчас имеют время жизни
+            Activity, а не отдельного NavEntry.
+          </div>
+        </section>
+
+        <footer class="footer">
+          Документ создан по текущему коду проекта и исходникам Navigation 3.
+          Для печати или сохранения в PDF используйте функцию печати браузера.
+        </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

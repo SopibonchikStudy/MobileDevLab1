@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punchline — защита лабораторной №4</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ef;
+      --surface: #fffdf8;
+      --ink: #18352d;
+      --muted: #5e716a;
+      --line: #d8e2dc;
+      --accent: #28624f;
+      --accent-soft: #e3efe9;
+      --warm: #f5e5c8;
+      --code: #102720;
+      --code-ink: #f2f7f4;
+      --danger: #923c33;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    a { color: var(--accent); }
+    code {
+      padding: .12em .35em;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: .9em;
+    }
+    pre {
+      margin: 14px 0 22px;
+      padding: 17px 19px;
+      overflow-x: auto;
+      border-radius: 10px;
+      background: var(--code);
+      color: var(--code-ink);
+      font: 13.5px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+    .comment { color: #91b4a6; }
+    .kw { color: #f3c779; }
+    .str { color: #bfe3b0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1360px;
+      min-height: 100vh;
+      margin: 0 auto;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 30px 22px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    nav strong { display: block; margin-bottom: 16px; font-size: 18px; }
+    nav a {
+      display: block;
+      margin: 4px 0;
+      padding: 7px 9px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    nav a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    main { min-width: 0; padding: 50px clamp(24px, 5vw, 72px) 90px; }
+    header { max-width: 900px; margin-bottom: 48px; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.18; }
+    h1 { margin: 0 0 16px; font-size: clamp(34px, 5vw, 58px); letter-spacing: -.035em; }
+    h2 {
+      margin: 64px 0 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: clamp(25px, 3vw, 36px);
+      letter-spacing: -.02em;
+    }
+    h3 { margin: 30px 0 8px; font-size: 21px; }
+    p { margin: 10px 0 15px; }
+    ul, ol { padding-left: 23px; }
+    li { margin: 6px 0; }
+    .lead { color: var(--muted); font-size: 19px; }
+
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .card, .note, .question, .flow-step {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .card { padding: 20px; }
+    .card h3 { margin-top: 0; }
+    .card p:last-child { margin-bottom: 0; }
+    .tag {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .note {
+      margin: 20px 0;
+      padding: 17px 20px;
+      border-left: 5px solid var(--accent);
+      background: #eef6f1;
+    }
+    .warn { border-left-color: #c58932; background: #fff6e7; }
+    .danger { border-left-color: var(--danger); background: #fff0ee; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 9px;
+      margin: 20px 0;
+    }
+    .flow-step { position: relative; padding: 13px 12px; font-size: 13px; }
+    .flow-step b { display: block; margin-bottom: 4px; color: var(--accent); }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: -13px;
+      z-index: 1;
+      color: var(--accent);
+      font-size: 20px;
+      transform: translateY(-50%);
+    }
+
+    table { width: 100%; margin: 16px 0 25px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--accent-soft); color: var(--accent); }
+
+    details.question { margin: 10px 0; padding: 16px 18px; }
+    details.question summary { cursor: pointer; font-weight: 750; }
+    details.question p:last-child { margin-bottom: 0; }
+
+    .tree { font: 13.5px/1.55 "SFMono-Regular", Consolas, monospace; white-space: pre; overflow-x: auto; }
+    .path { color: var(--muted); font: 12px/1.4 "SFMono-Regular", Consolas, monospace; }
+    .chapter { font-size: 13px; color: var(--muted); margin-top: -10px; }
+
+    @media (max-width: 960px) {
+      .layout { display: block; }
+      nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav a { display: inline-block; }
+      main { padding: 32px 22px 70px; }
+      .span-6, .span-4, .span-8 { grid-column: span 12; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "↓"; top: auto; right: 50%; bottom: -17px; }
+    }
+
+    @media print {
+      nav { display: none; }
+      .layout { display: block; }
+      main { padding: 0; }
+      pre, .card, .note, details { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Содержание">
+    <strong>Punchline · Lab 4</strong>
+    <a href="#essence">Суть работы</a>
+    <a href="#flow">Путь сохранения</a>
+    <a href="#files">Карта файлов</a>
+    <a href="#requirements">Требования и соответствие</a>
+    <a href="#permissions">Разрешения</a>
+    <a href="#settings">Настройки</a>
+    <a href="#backup">Файл backup</a>
+    <a href="#external">Внешнее хранилище</a>
+    <a href="#delete-restore">Удаление и restore</a>
+    <a href="#viewmodel">ViewModel и UI</a>
+    <a href="#teacher">Связь с примером</a>
+    <a href="#lab3">Что осталось от Lab 3</a>
+    <a href="#demo">Проверка на защите</a>
+    <a href="#questions">Вопросы</a>
+  </nav>
+
+  <main>
+    <header>
+      <p class="eyebrow">Лабораторная №4 · локальное хранение данных</p>
+      <h1>Настройки и резервная копия</h1>
+      <p class="lead">Практическая шпаргалка по конкретной реализации: пользовательские настройки в SharedPreferences и Preferences DataStore, а коллекция шуток — в публичном текстовом файле Downloads/Punchline с внутренней страховочной копией.</p>
+      <p><span class="tag">SharedPreferences</span><span class="tag">Preferences DataStore</span><span class="tag">Downloads</span><span class="tag">MediaStore</span><span class="tag">Kotlin Coroutines</span><span class="tag">StateFlow</span><span class="tag">Jetpack Compose</span></p>
+    </header>
+
+    <section id="essence">
+      <h2>1. Что именно добавлено</h2>
+      <div class="grid">
+        <article class="card span-6">
+          <h3>Хранение настроек</h3>
+          <p><code>SharedPreferences</code> хранит профиль пользователя и имя backup-файла. <code>DataStore</code> хранит тему, масштаб текста и язык. Оба вида данных сохраняются при изменении и восстанавливаются при повторном открытии.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Файловая копия</h3>
+          <p>Текущая коллекция кодируется в <code>.txt</code>, записывается в <code>Downloads/Punchline</code> и отображается на экране настроек вместе с путём, размером, датой и количеством шуток.</p>
+        </article>
+      </div>
+      <div class="note">
+        <b>Одним предложением для преподавателя:</b> эта лабораторная добавляет два локальных key-value хранилища для настроек и отдельный файловый репозиторий: он создаёт публичную копию коллекции, перед удалением страхует её внутри приложения, а затем умеет вернуть файл в Downloads и восстановить шутки в коллекции.
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2>2. Два независимых пути сохранения</h2>
+      <h3>Настройки</h3>
+      <div class="flow" aria-label="Схема сохранения настроек">
+        <div class="flow-step"><b>UI</b>Изменение поля или chip</div>
+        <div class="flow-step"><b>ViewModel</b>Сразу меняет StateFlow</div>
+        <div class="flow-step"><b>Repository</b>saveTheme / saveProfile</div>
+        <div class="flow-step"><b>Storage</b>DataStore или SharedPreferences</div>
+        <div class="flow-step"><b>Restart</b>Flow читает значение снова</div>
+      </div>
+      <h3>Коллекция и файл</h3>
+      <div class="flow" aria-label="Схема резервной копии">
+        <div class="flow-step"><b>Settings</b>Создать копию</div>
+        <div class="flow-step"><b>Gate</b>Проверка разрешения</div>
+        <div class="flow-step"><b>Codec</b>jokes → .txt bytes</div>
+        <div class="flow-step"><b>Storage</b>Downloads/Punchline</div>
+        <div class="flow-step"><b>UI</b>Имя, путь, размер, дата</div>
+      </div>
+      <p>Эти цепочки не связаны напрямую: настройка имени файла не сохраняет коллекцию, а создание файла не заменяет настройки. ViewModel только координирует вызовы репозиториев.</p>
+    </section>
+
+    <section id="files">
+      <h2>3. Карта кода</h2>
+      <pre class="tree">app/src/main/java/com/example/a1lab/
+├── data/storage/
+│   ├── SettingsRepository.kt      ← SharedPreferences + DataStore
+│   ├── JokeBackupRepository.kt    ← файлы, permissions, metadata
+│   └── JokeBackupCodec.kt         ← JokeCard ↔ .txt
+├── viewmodel/
+│   └── SettingsViewModel.kt       ← состояние настроек и операций
+├── ui/
+│   ├── SettingsScreen.kt          ← настройки и карточки файлов
+│   └── ScreenFragments.kt         ← VM ↔ Compose и диалоги
+├── domain/Models.kt               ← AppSettings, UserProfile
+└── MainActivity.kt                ← repository + permission launcher
+
+app/src/main/AndroidManifest.xml
+app/build.gradle.kts
+gradle/libs.versions.toml
+app/src/test/java/com/example/a1lab/data/storage/BackupFormatTest.kt</pre>
+      <p class="path">Все пути указаны относительно корня проекта.</p>
+    </section>
+
+    <section id="requirements">
+      <h2>4. Соответствие постановке</h2>
+      <table>
+        <thead><tr><th>Требование</th><th>Реализация</th></tr></thead>
+        <tbody>
+          <tr><td>Не менее 4 изменяемых параметров</td><td>Имя профиля, возраст, аватар, имя файла, тема, масштаб текста, язык</td></tr>
+          <tr><td>2+ параметра в SharedPreferences</td><td>Профиль и имя backup-файла</td></tr>
+          <tr><td>2+ параметра в DataStore</td><td>Тема, масштаб, язык</td></tr>
+          <tr><td>Сохранение при изменении</td><td>Theme, fontScale и language сразу пишутся в DataStore; имя файла — в SharedPreferences; профиль сохраняется кнопкой</td></tr>
+          <tr><td>Применение при открытии</td><td>Настройки применяются в <code>PunchlineTheme</code>; профиль загружается в SettingsViewModel</td></tr>
+          <tr><td>Чтение/запись внешних файлов</td><td>Manifest permissions; MediaStore на Android 10+; File API до Android 10</td></tr>
+          <tr><td>Коллекция в .txt в public Downloads</td><td><code>Downloads/Punchline/&lt;name&gt;.txt</code></td></tr>
+          <tr><td>Имя файла по умолчанию / custom name</td><td><code>punchline_backup.txt</code> и поле имени на экране настроек</td></tr>
+          <tr><td>Информация о файле</td><td>Наличие, имя, путь, размер, дата, число шуток</td></tr>
+          <tr><td>Удаление с внутренней страховкой</td><td>Байты записываются в <code>filesDir/backup.txt</code>, затем внешний файл удаляется</td></tr>
+          <tr><td>Восстановление файла</td><td>Копия возвращается в Downloads; шутки декодируются в текущую коллекцию</td></tr>
+          <tr><td>Асинхронность</td><td>DataStore и файловые операции — suspend + корутины; I/O на <code>Dispatchers.IO</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="permissions">
+      <h2>5. Разрешения и Android API</h2>
+      <p>Файл: <code>app/src/main/AndroidManifest.xml</code>.</p>
+      <pre><code><span class="kw">&lt;uses-permission</span>
+    android:name=<span class="str">"android.permission.READ_EXTERNAL_STORAGE"</span>
+    android:maxSdkVersion=<span class="str">"32"</span> <span class="kw">/&gt;</span>
+<span class="kw">&lt;uses-permission</span>
+    android:name=<span class="str">"android.permission.WRITE_EXTERNAL_STORAGE"</span>
+    android:maxSdkVersion=<span class="str">"28"</span> <span class="kw">/&gt;</span></code></pre>
+      <table>
+        <thead><tr><th>Диапазон Android</th><th>Способ записи</th><th>Runtime permission</th></tr></thead>
+        <tbody>
+          <tr><td>API 24–28</td><td><code>Environment.getExternalStoragePublicDirectory</code></td><td>Запрашивается <code>WRITE_EXTERNAL_STORAGE</code></td></tr>
+          <tr><td>API 29+</td><td><code>MediaStore.Downloads</code> и <code>ContentResolver</code></td><td>Не требуется для своей записи через MediaStore</td></tr>
+        </tbody>
+      </table>
+      <p><code>maxSdkVersion</code> не означает, что старые устройства не поддерживаются. Он указывает верхнюю границу Android, на которой разрешение запрашивается: на новых версиях приложение использует scoped storage/MediaStore.</p>
+      <h3>Где происходит запрос</h3>
+      <pre><code><span class="kw">private fun</span> runWithStoragePermission(action: () -&gt; Unit) {
+    <span class="kw">val</span> needsPermission =
+        Build.VERSION.SDK_INT <span class="kw">in</span>
+            Build.VERSION_CODES.M..Build.VERSION_CODES.P &amp;&amp;
+        checkSelfPermission(
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) != PackageManager.PERMISSION_GRANTED
+
+    <span class="kw">if</span> (needsPermission) {
+        pendingFileAction = action
+        storagePermissionLauncher.launch(
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        )
+    } <span class="kw">else</span> {
+        action()
+    }
+}</code></pre>
+      <p><code>MainActivity</code> хранит действие до ответа Activity Result API. Если пользователь разрешил запись, операция запускается один раз; при отказе файловое действие не выполняется.</p>
+      <div class="note warn"><b>Корректная формулировка:</b> в проекте два пути к public Downloads. Новые Android идут через <code>MediaStore</code>, старые — через File API с runtime permission. Это сделано из-за изменения модели доступа к external storage, а не ради двух разных кнопок пользователю.</div>
+    </section>
+
+    <section id="settings">
+      <h2>6. SharedPreferences и DataStore</h2>
+      <p>Файл: <code>data/storage/SettingsRepository.kt</code>.</p>
+
+      <h3>Граница между хранилищами</h3>
+      <table>
+        <thead><tr><th>SharedPreferences</th><th>DataStore</th></tr></thead>
+        <tbody>
+          <tr><td>Имя файла: <code>punchline_user_settings</code></td><td>Имя файла: <code>punchline_settings</code></td></tr>
+          <tr><td>Display name, age, avatar, backup filename</td><td>Theme, fontScale, language</td></tr>
+          <tr><td>Синхронное чтение и запись basic types</td><td>Асинхронный Flow и suspend-запись</td></tr>
+          <tr><td>Профиль сохраняется кнопкой; имя файла — при изменении</td><td>Каждое изменение настройки сразу сохраняется</td></tr>
+        </tbody>
+      </table>
+      <p>Это выполняет количественное требование, но разделение выбрано ещё и по смыслу: профиль — один набор значений, оформление — реактивные настройки интерфейса.</p>
+
+      <h3>DataStore</h3>
+      <pre><code><span class="kw">val</span> Context.punchlineDataStore:
+    DataStore&lt;Preferences&gt; <span class="kw">by</span>
+    preferencesDataStore(name = <span class="str">"punchline_settings"</span>)
+
+<span class="kw">private val</span> KEY_THEME = intPreferencesKey(<span class="str">"theme_mode"</span>)
+<span class="kw">private val</span> KEY_FONT_SCALE = floatPreferencesKey(<span class="str">"font_scale"</span>)
+<span class="kw">private val</span> KEY_LANGUAGE = stringPreferencesKey(<span class="str">"language"</span>)</code></pre>
+      <p>Ключи типизированы: система не позволяет случайно записать Float под ключ String без преобразования.</p>
+      <pre><code><span class="kw">suspend fun</span> saveTheme(value: ThemeMode) {
+    appContext.punchlineDataStore.edit {
+        it[KEY_THEME] = value.ordinal
+    }
+}
+
+<span class="kw">fun</span> loadAppSettings(): Flow&lt;AppSettings&gt; =
+    appContext.punchlineDataStore.data
+        .catch { error -&gt;
+            <span class="kw">if</span> (error <span class="kw">is</span> IOException) emit(emptyPreferences())
+            <span class="kw">else throw</span> error
+        }
+        .map { values -&gt; AppSettings(...) }</code></pre>
+      <ul>
+        <li><code>edit</code> атомарно обновляет Preferences.</li>
+        <li><code>catch</code> не даёт I/O-ошибке обрушить коллекцию настроек.</li>
+        <li><code>map</code> превращает низкоуровневые Preferences в доменный <code>AppSettings</code>.</li>
+        <li>Enum языка записывается по имени, тема — по ordinal, число — отдельным Float-ключом.</li>
+      </ul>
+
+      <h3>SharedPreferences</h3>
+      <pre><code><span class="kw">private val</span> preferences = appContext.getSharedPreferences(
+    PREFERENCES_NAME, Context.MODE_PRIVATE
+)
+
+<span class="kw">fun</span> saveProfile(profile: UserProfile) {
+    preferences.edit {
+        putString(KEY_DISPLAY_NAME, profile.displayName)
+        if (profile.age == <span class="kw">null</span>) remove(KEY_AGE)
+        else putInt(KEY_AGE, profile.age)
+        putString(KEY_AVATAR, profile.avatar)
+    }
+}
+
+<span class="kw">fun</span> saveBackupFileName(fileName: String) {
+    preferences.edit { putString(KEY_BACKUP_FILE_NAME, fileName) }
+}</code></pre>
+      <p><code>edit</code> из Android KTX использует <code>apply()</code>: изменения видны процессу сразу, запись на диск выполняется асинхронно. Для небольшого профиля этого достаточно.</p>
+      <p>Имя backup-файла — <strong>символическая настройка</strong>, а не сам backup. Сохранение строки не создаёт файл: он появится только после отдельной файловой операции.</p>
+
+      <h3>Как настройки применяются после перезапуска</h3>
+      <pre><code><span class="kw">val</span> persistentSettings <span class="kw">by</span>
+    settingsRepository.loadAppSettings()
+        .collectAsStateWithLifecycle(initialValue = AppSettings())
+
+PunchlineTheme(persistentSettings) {
+    NavDisplay(...)
+}</code></pre>
+      <p><code>PunchlineTheme</code> выбирает светлую/тёмную схему, масштабирует Typography и подменяет Locale. Поэтому тема, размер текста и язык видны не только в SettingsScreen, но и после возврата на другие экраны.</p>
+    </section>
+
+    <section id="backup">
+      <h2>7. Формат backup и metadata</h2>
+      <p>Файл: <code>data/storage/JokeBackupCodec.kt</code>. Кодек отделён от Android API, поэтому формат проверяется JVM unit-тестом.</p>
+      <pre><code><span class="kw">fun</span> encode(jokes: List&lt;JokeCard&gt;): String = buildString {
+    appendLine(<span class="str">"Punchline backup"</span>)
+    appendLine(<span class="str">"created=${System.currentTimeMillis()}"</span>)
+    appendLine(<span class="str">"count=${jokes.size}"</span>)
+    appendLine(<span class="str">"data:"</span>)
+    append(gson.toJson(jokes))
+    appendLine()
+}</code></pre>
+      <p>Файл остаётся обычным текстовым: заголовок читаем глазами, полезная нагрузка — JSON-массив <code>JokeCard</code>. Для restore кодек берёт всё после <code>data:</code> и вызывает Gson. Это проще и стабильнее, чем пытаться разбирать строковое представление объекта.</p>
+      <h3>Безопасное имя</h3>
+      <pre><code><span class="kw">fun</span> normalizeFileName(requestedName: String): String {
+    <span class="kw">val</span> safe = requestedName.trim()
+        .replace(Regex(<span class="str">"[\\\\/:*?\"&lt;&gt;|]"</span>), <span class="str">"_"</span>)
+        .replace(<span class="str">".."</span>, <span class="str">"_"</span>)
+        .ifBlank { DEFAULT_FILE_NAME }
+    <span class="kw">return if</span> (safe.endsWith(<span class="str">".txt"</span>, ignoreCase = <span class="kw">true</span>))
+        safe <span class="kw">else</span> <span class="str">"$safe.txt"</span>
+}</code></pre>
+      <ul>
+        <li>запрещённые для имени файла символы заменяются;</li>
+        <li><code>..</code> не даёт сформировать путь перехода по каталогам;</li>
+        <li>пустое имя заменяется на <code>punchline_backup.txt</code>;</li>
+        <li>расширение <code>.txt</code> добавляется автоматически.</li>
+      </ul>
+      <h3>Что показывается в SettingsFragment</h3>
+      <pre><code>data <span class="kw">class</span> BackupInfo(
+    <span class="kw">val</span> fileName: String,
+    <span class="kw">val</span> location: String,
+    <span class="kw">val</span> sizeBytes: Long,
+    <span class="kw">val</span> createdAtMillis: Long,
+    <span class="kw">val</span> jokeCount: Int
+)</code></pre>
+      <p>Metadata формируется отдельно для внешнего и внутреннего файла. Количество шуток вычисляется попыткой декодирования: если файл повреждён, экран покажет 0, но не упадёт.</p>
+    </section>
+
+    <section id="external">
+      <h2>8. Public Downloads: два API</h2>
+      <p>Файл: <code>data/storage/JokeBackupRepository.kt</code>.</p>
+      <pre><code><span class="kw">private fun</span> writeExternal(fileName: String, bytes: ByteArray) {
+    <span class="kw">if</span> (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.Q) {
+        writeWithMediaStore(fileName, bytes)
+    } <span class="kw">else</span> {
+        externalFile(fileName).apply {
+            parentFile?.mkdirs()
+            writeBytes(bytes)
+        }
+    }
+}</code></pre>
+      <h3>Android 10+</h3>
+      <pre><code><span class="kw">val</span> values = ContentValues().apply {
+    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+    put(MediaStore.MediaColumns.MIME_TYPE, <span class="str">"text/plain"</span>)
+    put(MediaStore.MediaColumns.RELATIVE_PATH, <span class="str">"Punchline/"</span>)
+    put(MediaStore.MediaColumns.IS_PENDING, 1)
+}
+
+<span class="kw">val</span> uri = resolver.insert(
+    MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
+) ?: <span class="kw">throw</span> IOException(<span class="str">"MediaStore rejected file"</span>)
+
+resolver.openOutputStream(uri, <span class="str">"w"</span>)?.use {
+    it.write(bytes)
+}
+resolver.update(uri, ContentValues().apply {
+    put(MediaStore.MediaColumns.IS_PENDING, 0)
+}, <span class="kw">null</span>, <span class="kw">null</span>)</code></pre>
+      <p><code>RELATIVE_PATH = "Punchline/"</code>, а collection — <code>MediaStore.Downloads</code>, поэтому итоговое расположение <code>Downloads/Punchline/&lt;file&gt;.txt</code>.</p>
+      <p><code>IS_PENDING = 1</code> скрывает незавершённую запись от сканеров и других приложений. После успешной записи флаг снимается. Если запись упала, созданный URI удаляется.</p>
+      <h3>Почему metadata читается через ContentResolver</h3>
+      <p>Начиная с Android 10 файл — запись MediaStore, представленная URI. Чтобы проверить наличие и дату, репозиторий ищет запись по <code>DISPLAY_NAME</code> и <code>RELATIVE_PATH</code>, а затем читает байты через <code>openInputStream</code>. Размер и количество шуток берутся из реально прочитанного файла.</p>
+      <div class="note"><p><b>Уточнение для защиты:</b> <code>MediaStore.Downloads</code> — это API для файлов в коллекции Downloads. <code>RELATIVE_PATH</code> добавляет подкаталог Punchline. Это не private storage приложения и не app-specific cache.</p></div>
+    </section>
+
+    <section id="delete-restore">
+      <h2>9. Удаление и восстановление</h2>
+      <p>Главный сценарий из постановки реализован в паре методов репозитория.</p>
+      <h3>Перед удалением — внутренняя страховка</h3>
+      <pre><code><span class="kw">suspend fun</span> deleteExternalKeepingInternal(
+    requestedName: String
+) = withContext(Dispatchers.IO) {
+    <span class="kw">val</span> name = normalize(requestedName)
+    readExternal(name)?.let { bytes -&gt;
+        internalFile.writeBytes(bytes)
+        deleteExternal(name)
+    }
+}</code></pre>
+      <p><code>internalFile</code> — <code>File(context.filesDir, "backup.txt")</code>. Это private внутреннее хранилище приложения. Пользователь не видит его в файловом менеджере, но приложение может восстановить содержимое.</p>
+      <p>Если внешнего файла нет, внутренняя копия не перезаписывается случайными данными и внешнее удаление ничего не делает.</p>
+      <h3>Restore</h3>
+      <pre><code><span class="kw">suspend fun</span> restore(
+    requestedName: String
+): List&lt;JokeCard&gt;? = withContext(Dispatchers.IO) {
+    <span class="kw">val</span> name = normalize(requestedName)
+    <span class="kw">val</span> internalBytes =
+        internalFile.takeIf(File::exists)?.readBytes()
+    <span class="kw">val</span> bytes = internalBytes
+        ?: readExternal(name)
+        ?: <span class="kw">return</span>@withContext <span class="kw">null</span>
+
+    writeExternal(name, bytes)
+    <span class="kw">if</span> (internalBytes != <span class="kw">null</span>) internalFile.delete()
+    JokeBackupCodec.decode(bytes)
+}</code></pre>
+      <ol>
+        <li>Проверяется внутренняя страховочная копия.</li>
+        <li>Если её нет, используется внешний файл.</li>
+        <li>Байты записываются обратно в public Downloads.</li>
+        <li>Одноразовая внутренняя копия удаляется.</li>
+        <li>Шутки декодируются и возвращаются в ViewModel.</li>
+      </ol>
+      <p>После restore повторное восстановление возможно из уже возвращённого внешнего файла. Если файл удалить снова, сценарий с внутренней страховкой повторится.</p>
+      <h3>Обновление коллекции</h3>
+      <pre><code><span class="kw">val</span> restored = backupRepository.restore(name)
+    ?: <span class="kw">throw</span> IllegalStateException(<span class="str">"Копия не найдена"</span>)
+snapshot = snapshot.copy(jokes = restored)
+update { copy(settings = snapshot.settings) }</code></pre>
+      <p>ViewModel сохраняет декодированный список в собственный domain snapshot. <code>ScreenFragments</code> передаёт его через <code>onStateChanged</code>, и существующий <code>ContentRoute</code> обновляется. Поэтому возврат к коллекции показывает восстановленные шутки.</p>
+    </section>
+
+    <section id="viewmodel">
+      <h2>10. SettingsViewModel и экран</h2>
+      <p>Файл: <code>viewmodel/SettingsViewModel.kt</code>.</p>
+      <pre><code>data <span class="kw">class</span> SettingsUiState(
+    <span class="kw">val</span> profile: UserProfile,
+    <span class="kw">val</span> name: String,
+    <span class="kw">val</span> age: String,
+    <span class="kw">val</span> avatar: String,
+    <span class="kw">val</span> settings: AppSettings,
+    <span class="kw">val</span> backup: BackupState,
+    <span class="kw">val</span> isDataOperationRunning: Boolean
+)</code></pre>
+      <p>Есть два представления одного состояния:</p>
+      <ul>
+        <li><code>snapshot: PunchlineState</code> — данные, которые нужно вернуть в ContentRoute;</li>
+        <li><code>SettingsUiState</code> — строки формы, ошибки, выбранные chips и metadata файла.</li>
+      </ul>
+      <h3>Сохранение настройки</h3>
+      <pre><code><span class="kw">fun</span> theme(value: ThemeMode) {
+    updateSettings(snapshot.settings.copy(themeMode = value))
+    viewModelScope.launch {
+        settingsRepository.saveTheme(value)
+    }
+}</code></pre>
+      <p>UI обновляется сразу, запись DataStore идёт корутиной. Это не блокирует main thread и выполняет требование асинхронных операций.</p>
+      <h3>Защита от двойного файлового действия</h3>
+      <pre><code><span class="kw">private fun</span> runFileOperation(
+    success: String,
+    failure: String,
+    block: <span class="kw">suspend</span> () -&gt; Unit
+) {
+    <span class="kw">if</span> (mutable.value.isDataOperationRunning) <span class="kw">return</span>
+    update { copy(isDataOperationRunning = <span class="kw">true</span>) }
+
+    viewModelScope.launch {
+        runCatching { block() }
+            .onSuccess { messages.trySend(success) }
+            .onFailure { messages.trySend(failure) }
+        update { copy(isDataOperationRunning = <span class="kw">false</span>) }
+    }
+}</code></pre>
+      <p><code>runCatching</code> не даёт I/O exception пройти мимо ViewModel. Пользователь получает snackbar; флаг снова включает кнопки. Сообщения идут через <code>Channel</code>, поэтому не повторяются при рекомпозиции.</p>
+
+      <h3>Что делает SettingsScreen</h3>
+      <ul>
+        <li>профиль: имя, возраст и один из трёх аватаров;</li>
+        <li>оформление: theme chips, Slider масштаба, language chips;</li>
+        <li>имя backup-файла;</li>
+        <li>отдельные карточки внешней и внутренней копии;</li>
+        <li>кнопки создания, удаления и восстановления;</li>
+        <li>«Очистить шутки» — тестовое действие для сценария restore;</li>
+        <li>диалог подтверждения перед файловой операцией.</li>
+      </ul>
+      <p>Composable получает уже готовые callbacks. Он не знает ни про ContentResolver, ни про файловые пути. Действия передаются ViewModel через действия из <code>SettingsAction</code>.</p>
+    </section>
+
+    <section id="teacher">
+      <h2>11. Связь с преподавательским примером</h2>
+      <p>В <code>Mobile-Android-App-Compose</code> практика разделена на отдельные store-объекты: <code>SharedPreferencesStore</code>, <code>DSStore</code> и <code>LocalFilesStore</code>. Над ними находятся репозитории, а Activity собирает Flow настроек.</p>
+      <table>
+        <thead><tr><th>Пример преподавателя</th><th>В этом проекте</th></tr></thead>
+        <tbody>
+          <tr><td><code>SharedPreferencesStore</code> + AccountRepository</td><td>SharedPreferences внутри SettingsRepository</td></tr>
+          <tr><td><code>DSStore</code> + SettingsRepository</td><td>Preferences DataStore внутри SettingsRepository</td></tr>
+          <tr><td><code>LocalFilesStore</code> для filesDir</td><td>внутренний файл в JokeBackupRepository</td></tr>
+          <tr><td>Flow темы и языка в SingleActivity</td><td>Flow AppSettings в MainActivity и PunchlineTheme</td></tr>
+          <tr><td>Простой демонстрационный пример</td><td>полный Lab 3-сценарий с ViewModel и сохранением доменного состояния</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>Почему структура не скопирована буквально:</b> Lab 3 уже имеет собственные слои data/domain/viewmodel/navigation. Копирование глобального <code>MobileApplication.context</code> и трёх singleton-хранилищ добавило бы вторую архитектурную систему. Важны те же практики: SharedPreferences для пар ключ-значение, DataStore для Flow/suspend-настроек и отдельный файловый слой.</div>
+      <p>В примере преподавателя Lab 4 показан не целиком: там есть внутренний backup.txt, но нет public Downloads, permissions, внешнего delete/restore и metadata. Эти части добавлены по <code>extras/lab4.md</code>; структуру они не ломают.</p>
+    </section>
+
+    <section id="lab3">
+      <h2>12. Что осталось от Lab 3</h2>
+      <div class="grid">
+        <article class="card span-4"><h3>Сеть</h3><p>JokeAPI, Retrofit/Gson, RemoteJokeRepository и порционная загрузка не переписаны. Коллекция по-прежнему появляется в ContentRoute после авторизации.</p></article>
+        <article class="card span-4"><h3>Навигация</h3><p>Осталась одна MainActivity и Navigation3. Настройки передают обновлённый PunchlineState в общий ContentRoute, поэтому restore сразу виден в коллекции.</p></article>
+        <article class="card span-4"><h3>Офлайн-кэш</h3><p>SharedPreferences-кэш <code>joke_api_cache</code> не является файловым backup. Первый нужен для сетевой работы, второй — для пользовательской копии коллекции.</p></article>
+      </div>
+      <h3>Три похожих, но разных механизма</h3>
+      <table>
+        <thead><tr><th>Механизм</th><th>Где</th><th>Назначение</th></tr></thead>
+        <tbody>
+          <tr><td>Офлайн-кэш API</td><td>SharedPreferences <code>joke_api_cache</code></td><td>Показать ранее полученные шутки без сети</td></tr>
+          <tr><td>Настройки</td><td>SharedPreferences + DataStore</td><td>Сохранить пользовательские предпочтения</td></tr>
+          <tr><td>Файловый backup</td><td>Downloads/Punchline + filesDir</td><td>Создать .txt, удалить внешнюю копию и восстановить коллекцию</td></tr>
+        </tbody>
+      </table>
+      <div class="note danger"><b>Не путать на защите:</b> <code>filesDir/backup.txt</code> здесь не является постоянной второй копией при создании. Внешний backup создаётся отдельно; внутренний файл появляется при удалении внешнего и удаляется после успешного restore.</div>
+    </section>
+
+    <section id="demo">
+      <h2>13. Сценарии демонстрации</h2>
+      <h3>Настройки</h3>
+      <ol>
+        <li>Открыть Settings и изменить имя, возраст, аватар, тему, масштаб и язык.</li>
+        <li>Сохранить профиль, полностью закрыть и снова открыть приложение.</li>
+        <li>Показать восстановленные значения темы, текста, языка и профиля.</li>
+      </ol>
+      <h3>Создание файла и metadata</h3>
+      <ol>
+        <li>Задать пользовательское имя без расширения.</li>
+        <li>Нажать «Создать копию» и подтвердить действие.</li>
+        <li>Показать карточку файла: <code>имя.txt</code>, <code>Downloads/Punchline</code>, размер, дату и число шуток.</li>
+        <li>Проверить файл через системный файловый менеджер или <code>adb shell</code>.</li>
+      </ol>
+      <pre><code>adb shell find /sdcard/Download/Punchline -maxdepth 1 -type f
+adb shell cat /sdcard/Download/Punchline/punchline_backup.txt</code></pre>
+      <h3>Страховка и restore</h3>
+      <ol>
+        <li>Удалить внешний файл из приложения.</li>
+        <li>Убедиться, что карточка Downloads исчезла, а внутренняя копия осталась.</li>
+        <li>Нажать «Очистить шутки», вернуться к коллекции — она пуста.</li>
+        <li>Открыть Settings и нажать «Восстановить копию».</li>
+        <li>Файл должен вернуться в Downloads, внутренняя карточка исчезнуть, а шутки снова появиться в ContentRoute.</li>
+      </ol>
+
+      <h3>Старый Android</h3>
+      <p>На API 24–28 при первом файловом действии появится системный запрос на запись. Нужно разрешить его и показать, что операция продолжится автоматически через Activity Result callback.</p>
+
+      <h3>Быстрая проверка проекта</h3>
+      <pre><code>./gradlew assembleDebug --quiet
+./gradlew testDebugUnitTest \
+  --tests 'com.example.a1lab.data.storage.BackupFormatTest' --quiet</code></pre>
+      <p><code>BackupFormatTest</code> проверяет JokeCard → JSON → JokeCard и нормализацию имени файла. Полный набор JVM-тестов дополнительно покрывает auth/validation, JokeAPI mapping и другие доменные правила.</p>
+      <div class="note warn"><b>Что честно проверить вручную:</b> MediaStore, runtime permissions и возврат файла в public Downloads зависят от версии Android и политики устройства. JVM unit-test не подменяет smoke test на эмуляторе или телефоне.</div>
+    </section>
+
+    <section id="questions">
+      <h2>14. Вероятные вопросы на защите</h2>
+
+      <details class="question" open>
+        <summary>Сколько настроек сохраняется и где?</summary>
+        <p>Семь параметров. В SharedPreferences: displayName, age, avatar, backupFileName. В DataStore: themeMode, fontScale, language. Требование «минимум 2 + 2» перевыполнено: два основных хранилища используются по назначению.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему тема, язык и масштаб — в DataStore?</summary>
+        <p>Их удобно публиковать как Flow и применять во всём Compose-дереве. DataStore сразу даёт реактивное чтение и suspend-запись. После изменения PunchlineTheme получает новый AppSettings через MainActivity.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему профиль и имя backup — в SharedPreferences?</summary>
+        <p>Это небольшой набор простых значений без реактивной подписки на каждый параметр. SharedPreferences поддерживает String и Int напрямую, а KTX <code>edit { }</code> компактно сохраняет группу полей. Выбор закрывает requirement второго хранилища и не смешивает его с оформлением.</p>
+      </details>
+
+      <details class="question">
+        <summary>DataStore пишется синхронно?</summary>
+        <p>Нет. Изменения выполняются через suspend <code>edit</code> в <code>viewModelScope</code>. Чтение — <code>Flow&lt;Preferences&gt;</code>, который собирается в Compose <code>collectAsStateWithLifecycle</code>. SharedPreferences применяет KTX <code>apply()</code>: память обновляется сразу, диск асинхронно.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему имя файла хранится отдельно от файла?</summary>
+        <p>Имя — настройка, а файл — объект storage. Пользователь может изменить имя, но старая копия от этого не переименуется. Новая операция create/delete/restore использует сохранённое имя, а metadata показывает фактическое состояние файлов.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему используется одновременно File API и MediaStore?</summary>
+        <p>На API 24–28 приложение может писать в public Downloads через File API при наличии permission. На API 29+ direct file path в shared storage ограничен, поэтому правильный путь — insert в <code>MediaStore.Downloads</code> и запись через <code>ContentResolver</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Зачем нужны READ_EXTERNAL_STORAGE и WRITE_EXTERNAL_STORAGE?</summary>
+        <p>Это декларации из постановки. <code>WRITE_EXTERNAL_STORAGE</code> с <code>maxSdkVersion=28</code> покрывает старые устройства, где direct File API требует runtime-разрешения на запись. Начиная с API 29 запись идёт через MediaStore, поэтому старые права объявлены только до нужной версии. С учётом <code>minSdk=24</code> фактический запрос в Activity выполняется для API 24–28.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему файл записывается во временном pending-состоянии?</summary>
+        <p>MediaStore <code>IS_PENDING=1</code> защищает от чтения неполной записи. После успешной записи флаг снимается. При исключении репозиторий удаляет созданную запись, чтобы в Downloads не остался битый файл.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что происходит при удалении внешней копии?</summary>
+        <p>Сначала читаются её байты. Потом они записываются в <code>filesDir/backup.txt</code>, и только после этого удаляется внешний файл. Это внутреннее хранилище приложения; пользователь его не увидит, но ViewModel и репозиторий знают о нём и могут восстановить.</p>
+      </details>
+
+      <details class="question">
+        <summary>Внутренняя копия создаётся всегда?</summary>
+        <p>Нет. После сокращения реализации она создаётся именно перед удалением, как требует постановка. При обычном создании внешней копии дубликата в filesDir нет. После restore внутренняя копия удаляется.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему restore возвращает файл в Downloads?</summary>
+        <p>Так в постановке трактуется восстановление: не только показать данные, но и переместить копию обратно в общедоступное хранилище. После записи внешнего файла ViewModel заменяет snapshot коллекции декодированным списком JokeCard.</p>
+      </details>
+
+      <details class="question">
+        <summary>Где вычисляются размер, дата и число шуток?</summary>
+        <p>В <code>JokeBackupRepository</code>. Для внутреннего file metadata строится из length/lastModified/readBytes. Для MediaStore дата читается из <code>DATE_MODIFIED</code>, байты — через ContentResolver. Число шуток — результат decode, поэтому поддельная metadata не покажет неверное количество.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему .txt содержит JSON?</summary>
+        <p>Требование устанавливает расширение .txt, но не запрещает структурированную полезную нагрузку. Заголовок делает файл понятным человеку, а JSON надёжно сохраняет все поля JokeCard, включая nullable punchline и enum-поля.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что будет при повреждённом файле?</summary>
+        <p>Metadata-декодирование обёрнуто в <code>runCatching</code>, поэтому UI получит 0 шуток вместо падения. На restore ошибка декодирования попадёт в общий failure path файловой операции и покажет snackbar об ошибке.</p>
+      </details>
+
+      <details class="question">
+        <summary>Как сохраняется состояние после воспроизведения backup?</summary>
+        <p>SettingsViewModel обновляет свой snapshot и через callback передаёт доменное состояние в MainActivity. <code>updateContent</code> заменяет существующий ContentRoute. Отдельная копия списка backup в ViewModel не нужна: файл и его metadata — источник данных о резервной копии.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему не показывать BackupInfo напрямую из UI?</summary>
+        <p>UI получает <code>BackupState(external, internal)</code> как обычную immutable-модель состояния. ContentResolver, Uri и File остаются в repository. Это позволяет Compose просто рендерить metadata.</p>
+      </details>
+
+      <details class="question">
+        <summary>Чем решение отличается от примера преподавателя?</summary>
+        <p>Пример показывает SharedPreferencesStore, DSStore и LocalFilesStore. У нас та же идея, но хранилища объединены в два repository-фасада, а файловый слой дополнен public Downloads и MediaStore по заданию. Архитектура Lab 3 не заменялась глобальным singleton.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что было переиспользовано из Lab 3?</summary>
+        <p>Авторизация, Navigation3, network layer, ContentScreen, JokeRepository и PunchlineState. В Lab 3 поле backup было временным списком в памяти; в Lab 4 источником истины стали реальные файлы, а состояние коллекции обновляется после restore.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему ViewModel не создаёт файл сам?</summary>
+        <p>Файловая операция — data-layer responsibility. ViewModel запускает корутину, следит за состоянием и показывает событие; repository отвечает за path/MediaStore/bytes. Это также позволяет проверить codec отдельно от Android API.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что показывать, если преподаватель откроет code map?</summary>
+        <p>Сначала <code>SettingsRepository</code> — доказательство SharedPreferences + DataStore; затем <code>JokeBackupCodec</code> — .txt формат; затем <code>JokeBackupRepository</code> — external/internal файлы и metadata; наконец <code>SettingsViewModel</code> — корутины, состояние и restore.</p>
+      </details>
+    </section>
+
+    <section>
+      <h2>15. Мини-конспект</h2>
+      <div class="grid">
+        <article class="card span-6">
+          <h3>Четыре ключевых класса</h3>
+          <p><code>SettingsRepository</code> — key-value настройки. <code>JokeBackupCodec</code> — .txt/JSON. <code>JokeBackupRepository</code> — внешний и внутренний файл. <code>SettingsViewModel</code> — async state и restore в коллекцию.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Четыре ключевых storage</h3>
+          <p><code>SharedPreferences</code> — профиль. <code>DataStore</code> — оформление. <code>Downloads/Punchline</code> — public backup. <code>filesDir/backup.txt</code> — страховка перед удалением.</p>
+        </article>
+      </div>
+      <p class="lead">Если нужно объяснить проект за 30 секунд: интерфейс меняет настройки, SharedPreferences и DataStore сохраняют их; кнопка backup кодирует коллекцию в .txt и пишет файл в public Downloads. Перед удалением файл незаметно копируется в filesDir, откуда restore возвращает его наружу и заново загружает шутки в коллекцию. Все файловые операции асинхронны и работают с двумя реализациями storage в зависимости от версии Android.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

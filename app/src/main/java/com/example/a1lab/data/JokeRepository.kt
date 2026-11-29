@@ -3,13 +3,14 @@ package com.example.a1lab.data
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.example.a1lab.data.network.JokeApi
-import com.example.a1lab.data.network.JokeApiClient
-import com.example.a1lab.data.network.JokeResponse
+import com.example.a1lab.data.network.JokeRetrofitAPI
+import com.example.a1lab.data.network.JokesRequest
+import com.example.a1lab.data.network.RetrofitClient
 import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.JokeCategory
 import com.example.a1lab.domain.JokeType
 import com.google.gson.Gson
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,7 +31,7 @@ interface JokeRepository {
 
 class RemoteJokeRepository(
     context: Context,
-    private val api: JokeApi = JokeApiClient.service
+    private val api: JokeRetrofitAPI = RetrofitClient.apiService
 ) : JokeRepository {
     private val appContext = context.applicationContext
     private val cache = JokeCache(appContext)
@@ -45,7 +46,7 @@ class RemoteJokeRepository(
             val body = response.body() ?: return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
             if (body.error) return@withContext cachedFailure(JokeLoadError.SERVER, response)
 
-            val received = body.jokes.orEmpty().mapNotNull(JokeResponse::toJokeCard)
+            val received = body.jokes.orEmpty().mapNotNull(JokesRequest::toJokeCard)
             if (received.isEmpty()) return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
 
             cache.save((cache.load() + received).distinctBy(JokeCard::id))
@@ -90,28 +91,26 @@ class RemoteJokeRepository(
 }
 
 private class JokeCache(context: Context) {
-    private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val cacheFile = File(context.filesDir, CACHE_FILE_NAME)
     private val gson = Gson()
 
     fun load(): List<JokeCard> = runCatching {
-        preferences.getString(CACHE_KEY, null)
-            ?.let { gson.fromJson(it, Array<JokeCard>::class.java)?.toList() }
-            .orEmpty()
+        if (!cacheFile.exists()) return@runCatching emptyList()
+        gson.fromJson(cacheFile.readText(), Array<JokeCard>::class.java)?.toList().orEmpty()
     }.getOrDefault(emptyList())
 
     fun save(jokes: List<JokeCard>) {
-        preferences.edit().putString(CACHE_KEY, gson.toJson(jokes)).apply()
+        cacheFile.writeText(gson.toJson(jokes))
     }
 
     private companion object {
-        const val PREFERENCES_NAME = "joke_api_cache"
-        const val CACHE_KEY = "jokes"
+        const val CACHE_FILE_NAME = "jokes_cache.json"
     }
 }
 
-internal fun JokeResponse.toJokeCard(): JokeCard? {
+internal fun JokesRequest.toJokeCard(): JokeCard? {
     val jokeId = id ?: return null
-    val isSingle = type == "single"
+    val isSingle = isSingle()
     val text = if (isSingle) joke else setup
     if (text.isNullOrBlank()) return null
 

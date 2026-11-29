@@ -1,6 +1,6 @@
 package com.example.a1lab.data
 
-import com.example.a1lab.data.network.JokeResponse
+import com.example.a1lab.data.network.JokesRequest
 import com.example.a1lab.domain.JokeCategory
 import com.example.a1lab.domain.JokeType
 import org.junit.Assert.assertEquals
@@ -10,7 +10,7 @@ import org.junit.Test
 class JokeResponseTest {
     @Test
     fun singleJokeIsMappedToDomainModel() {
-        val joke = JokeResponse(
+        val joke = JokesRequest(
             id = 10,
             category = "Programming",
             type = "single",
@@ -28,7 +28,7 @@ class JokeResponseTest {
 
     @Test
     fun twoPartJokeKeepsSetupAndDelivery() {
-        val joke = JokeResponse(
+        val joke = JokesRequest(
             id = 11,
             category = "misc",
             type = "twopart",
@@ -47,6 +47,6 @@ class JokeResponseTest {
 
     @Test
     fun malformedJokeWithoutTextIsRejected() {
-        assertNull(JokeResponse(id = 12, type = "single").toJokeCard())
+        assertNull(JokesRequest(id = 12, type = "single").toJokeCard())
     }
 }

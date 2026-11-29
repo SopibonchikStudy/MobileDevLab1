@@ -190,6 +190,7 @@
 <div class="layout">
   <nav aria-label="Содержание">
     <strong>Punchline · Lab 3</strong>
+    <p class="path" style="margin:-8px 0 14px">ветка lab3</p>
     <a href="#essence">Суть работы</a>
     <a href="#flow">Путь данных</a>
     <a href="#files">Карта файлов</a>
@@ -201,6 +202,7 @@
     <a href="#ui">Compose-экран</a>
     <a href="#errors">Ошибки</a>
     <a href="#lab2">Связь с Lab 2</a>
+    <a href="#teacher">Пример преподавателя</a>
     <a href="#logs">Логи и Logcat</a>
     <a href="#demo">Проверка на защите</a>
     <a href="#questions">Вопросы</a>
@@ -210,7 +212,7 @@
     <header>
       <p class="eyebrow">Лабораторная №3 · работа с сетью</p>
       <h1>Как устроен Punchline</h1>
-      <p class="lead">Практическая шпаргалка по конкретной реализации: JokeAPI → Retrofit/Gson → репозиторий → ViewModel → Compose. Здесь есть реальные фрагменты проекта, ветки ошибок, офлайн-кэш и краткая связь с лабораторной №2.</p>
+      <p class="lead">Практическая шпаргалка по ветке <code>lab3</code>: JokeAPI → Retrofit/Gson → репозиторий → ViewModel → Compose. Здесь есть реальные фрагменты проекта, ветки ошибок, офлайн-кэш, отличия от примера <code>example-3</code> и краткая связь с лабораторной №2.</p>
       <p><span class="tag">Retrofit 3.0.0</span><span class="tag">Gson</span><span class="tag">Kotlin Coroutines</span><span class="tag">StateFlow</span><span class="tag">Jetpack Compose</span><span class="tag">Navigation3</span></p>
     </header>
 
@@ -219,11 +221,11 @@
       <div class="grid">
         <article class="card span-6">
           <h3>Сетевая часть</h3>
-          <p>Приложение получает шутки из JokeAPI. Создан Retrofit-клиент, JSON-модели ответа и репозиторий с логикой порционной загрузки.</p>
+          <p>Приложение получает шутки из JokeAPI. Создан Retrofit-клиент, JSON-модели ответа, repository с порционной загрузкой и отдельные состояния ошибок.</p>
         </article>
         <article class="card span-6">
           <h3>Локальная часть</h3>
-          <p>Каждая успешно полученная порция дописывается в общий список и сохраняется в <code>SharedPreferences</code>. При сетевой ошибке ранее загруженные данные не пропадают.</p>
+          <p>Каждая успешно полученная порция дописывается в общий список и сохраняется в JSON-файл <code>filesDir/jokes_cache.json</code>. При сетевой ошибке ранее загруженные данные не пропадают.</p>
         </article>
       </div>
       <div class="note">
@@ -244,7 +246,7 @@
         <li><code>MainActivity</code> создаёт один <code>RemoteJokeRepository</code> и передаёт его в фабрику <code>ContentViewModel</code>.</li>
         <li>В <code>init</code> ViewModel вызывается <code>loadStartupPortion()</code>: сначала читается кэш, затем запрашивается новая порция.</li>
         <li>Репозиторий проверяет сеть, вызывает Retrofit, проверяет HTTP-статус и тело ответа.</li>
-        <li>Gson превращает JSON в <code>JokeApiResponse</code>, затем Mapper — в доменные <code>JokeCard</code>.</li>
+        <li>Gson превращает JSON в <code>JokesRequest.ApiJokesList</code>, затем Mapper — в доменные <code>JokeCard</code>.</li>
         <li>ViewModel объединяет старый и новый списки через <code>distinctBy(id)</code>, сохраняет состояние и отправляет его в Compose.</li>
       </ol>
     </section>
@@ -255,8 +257,9 @@
 ├── data/
 │   ├── JokeRepository.kt       ← сеть + кэш + JSON → JokeCard
 │   └── network/
-│       ├── JokeApi.kt          ← endpoint и DTO ответа
-│       └── JokeApiClient.kt    ← создание Retrofit
+│       ├── JokeRequest.kt      ← DTO ответа
+│       ├── JokeRetrofitAPI.kt  ← endpoint
+│       └── RetrofitClient.kt   ← создание Retrofit
 ├── viewmodel/
 │   └── ContentViewModel.kt     ← состояния и загрузка порций
 ├── ui/
@@ -292,21 +295,21 @@ implementation(libs.gson)</code></pre>
 
     <section id="retrofit">
       <h2>5. Retrofit: endpoint и DTO</h2>
-      <p>Файл: <code>data/network/JokeApi.kt</code>.</p>
-      <pre><code>interface JokeApi {
+      <p>Файл: <code>data/network/JokeRetrofitAPI.kt</code>.</p>
+      <pre><code>interface JokeRetrofitAPI {
     @GET(<span class="str">"joke/Programming"</span>)
     <span class="kw">suspend fun</span> getJokes(@Query(<span class="str">"amount"</span>) amount: Int):
-        Response&lt;JokeApiResponse&gt;
+        Response&lt;JokesRequest.ApiJokesList&gt;
 }</code></pre>
       <ul>
-        <li><code>@GET</code> задаёт путь. База <code>https://v2.jokeapi.dev/</code> находится в <code>JokeApiClient</code>.</li>
+        <li><code>@GET</code> задаёт путь. База <code>https://v2.jokeapi.dev/</code> находится в <code>RetrofitClient</code>.</li>
         <li><code>@Query("amount")</code> создаёт параметр запроса. UI просит 10, репозиторий дополнительно ограничивает число диапазоном 1–10.</li>
         <li><code>suspend</code> позволяет вызывать запрос из ViewModel без ручных callbacks и без блокировки main thread.</li>
         <li><code>Response&lt;T&gt;</code> нужен, чтобы явно проверять HTTP-код и тело ответа.</li>
       </ul>
 
       <h3>Почему поля Nullable</h3>
-      <pre><code>data <span class="kw">class</span> JokeResponse(
+      <pre><code>data <span class="kw">class</span> JokesRequest(
     <span class="kw">val</span> id: Int? = <span class="kw">null</span>,
     <span class="kw">val</span> category: String? = <span class="kw">null</span>,
     <span class="kw">val</span> type: String? = <span class="kw">null</span>,
@@ -327,19 +330,19 @@ implementation(libs.gson)</code></pre>
       <p>Поэтому поля nullable: отсутствующее значение Gson оставит как <code>null</code>, а mapper выберет правильный вариант.</p>
 
       <h3>Создание клиента</h3>
-      <p>Файл: <code>data/network/JokeApiClient.kt</code>.</p>
-      <pre><code><span class="kw">object</span> JokeApiClient {
+      <p>Файл: <code>data/network/RetrofitClient.kt</code>.</p>
+      <pre><code><span class="kw">object</span> RetrofitClient {
     <span class="kw">private const val</span> BASE_URL = <span class="str">"https://v2.jokeapi.dev/"</span>
 
-    <span class="kw">val</span> service: JokeApi <span class="kw">by lazy</span> {
+    <span class="kw">val</span> apiService: JokeRetrofitAPI <span class="kw">by lazy</span> {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(JokeApi::class.java)
+            .create(JokeRetrofitAPI::class.java)
     }
 }</code></pre>
-      <p><code>by lazy</code> создаёт Retrofit один раз при первом обращении. <code>GsonConverterFactory</code> отвечает за JSON-десериализацию.</p>
+      <p><code>by lazy</code> создаёт Retrofit один раз при первом обращении. <code>GsonConverterFactory</code> отвечает за JSON-десериализацию. Имена и схема совпадают с актуальным примером <code>example-3</code>.</p>
     </section>
 
     <section id="repository">
@@ -368,7 +371,7 @@ implementation(libs.gson)</code></pre>
         <span class="kw">return</span>@withContext cachedFailure(JokeLoadError.SERVER, response)
     }
 
-    <span class="kw">val</span> received = body.jokes.orEmpty().mapNotNull(JokeResponse::toJokeCard)
+    <span class="kw">val</span> received = body.jokes.orEmpty().mapNotNull(JokesRequest::toJokeCard)
     cache.save((cache.load() + received).distinctBy(JokeCard::id))
     JokeLoadResult(received)
 }</code></pre>
@@ -394,24 +397,23 @@ implementation(libs.gson)</code></pre>
       <h2>7. Офлайн-хранилище</h2>
       <p>Кэш реализован приватным классом <code>JokeCache</code> в том же файле репозитория.</p>
       <pre><code><span class="kw">private class</span> JokeCache(context: Context) {
-    <span class="kw">private val</span> preferences = context.getSharedPreferences(
-        <span class="str">"joke_api_cache"</span>, Context.MODE_PRIVATE
-    )
+    <span class="kw">private val</span> cacheFile =
+        File(context.filesDir, <span class="str">"jokes_cache.json"</span>)
     <span class="kw">private val</span> gson = Gson()
 
     <span class="kw">fun</span> load(): List&lt;JokeCard&gt; = runCatching {
-        preferences.getString(<span class="str">"jokes"</span>, <span class="kw">null</span>)
-            ?.let { gson.fromJson(it, Array&lt;JokeCard&gt;::class.java)?.toList() }
-            .orEmpty()
+        <span class="kw">if</span> (!cacheFile.exists()) <span class="kw">return</span>@runCatching emptyList()
+        gson.fromJson(cacheFile.readText(), Array&lt;JokeCard&gt;::class.java)
+            ?.toList().orEmpty()
     }.getOrDefault(emptyList())
 
     <span class="kw">fun</span> save(jokes: List&lt;JokeCard&gt;) {
-        preferences.edit().putString(<span class="str">"jokes"</span>, gson.toJson(jokes)).apply()
+        cacheFile.writeText(gson.toJson(jokes))
     }
 }</code></pre>
       <ul>
-        <li>Список хранится одной JSON-строкой в приватных <code>SharedPreferences</code>.</li>
-        <li>Ключ хранилища — <code>joke_api_cache</code>, ключ значения — <code>jokes</code>.</li>
+        <li>Список хранится JSON-файлом во внутреннем каталоге приложения <code>filesDir</code>.</li>
+        <li>Название файла — <code>jokes_cache.json</code>. Для кэша шуток используется файловое хранилище, а не preferences.</li>
         <li><code>runCatching</code> защищает от повреждённого JSON: вместо падения будет пустой список.</li>
         <li>Кэш наполняется только успешными порциями. При ошибке старые данные не очищаются.</li>
         <li><code>apply()</code> асинхронно записывает данные на диск. Вызов уже находится на <code>Dispatchers.IO</code>.</li>
@@ -570,13 +572,32 @@ initializer { ContentViewModel(route.state, jokeRepository) }</code></pre>
       <p>Пользователь сначала проходит экран входа, и только после <code>StartEvent.Authenticated</code> навигация заменяет стартовый маршрут на <code>ContentRoute</code>. Именно на маршруте коллекции создаётся <code>ContentViewModel</code> и начинается загрузка.</p>
       <h3>Что не нужно путать</h3>
       <ul>
-        <li><strong>Офлайн-кэш шуток</strong> — <code>SharedPreferences</code>, имя <code>joke_api_cache</code>, автоматически пополняется каждой успешной сетевой порцией.</li>
+        <li><strong>Офлайн-кэш шуток</strong> — JSON-файл <code>filesDir/jokes_cache.json</code>, автоматически пополняется каждой успешной сетевой порцией.</li>
         <li><strong>Резервная копия сессии</strong> — поле <code>backup</code> в <code>PunchlineState</code> и действия в настройках <code>SettingsViewModel</code>.</li>
       </ul>
     </section>
 
+    <section id="teacher">
+      <h2>12. Что взято из примера преподавателя</h2>
+      <p>Актуальный локальный пример находится на ветке <code>example-3</code> в проекте <code>Mobile-Android-App-Compose</code>. Совпадающая основа лабораторной: Retrofit 3, Gson, JokeAPI, DTO с вариантами <code>single/twopart</code>, асинхронная загрузка и Compose-список.</p>
+      <table>
+        <thead><tr><th>Аспект</th><th><code>example-3</code></th><th>Проект Punchline</th></tr></thead>
+        <tbody>
+          <tr><td>HTTP-контракт</td><td><code>JokeRetrofitAPI</code> возвращает <code>Call&lt;T&gt;</code></td><td>Одноимённый интерфейс возвращает <code>Response&lt;T&gt;</code> из <code>suspend fun</code></td></tr>
+          <tr><td>Запуск запроса</td><td><code>enqueue</code> и <code>Callback</code> прямо в Composable</td><td><code>ContentViewModel</code> через <code>viewModelScope</code></td></tr>
+          <tr><td>Создание клиента</td><td><code>RetrofitClient</code> singleton</td><td>Одноимённый singleton, <code>by lazy</code></td></tr>
+          <tr><td>Состояние списка</td><td><code>remember { mutableStateListOf() }</code></td><td><code>StateFlow&lt;ContentUiState&gt;</code></td></tr>
+          <tr><td>Офлайн-кэш</td><td>В актуальном примере не реализован</td><td>JSON-файл <code>jokes_cache.json</code></td></tr>
+          <tr><td>Порционная загрузка</td><td><code>amount=10</code></td><td><code>fetchPortion(10)</code> и кнопка следующей порции</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>Как объяснить отличие:</b> имена и сетевые приёмы приведены к примеру — <code>JokesRequest</code>, <code>JokeRetrofitAPI</code>, <code>RetrofitClient</code>, Gson и JokeAPI. Остались только обоснованные расширения: repository изолирует сеть и кэш, ViewModel даёт состояние UI, ошибки отображаются явно.</div>
+      <div class="note warn"><b>Главное отличие:</b> пример преподавателя делает <code>enqueue</code> прямо в Composable и хранит список через <code>remember</code>. В проекте запрос выполняется через корутинный <code>suspend fun</code> и <code>StateFlow</code>; это сохраняет UI и нужно для корректной загрузки при открытии экрана.</div>
+      <p>Практический компромисс: UI и навигация лабораторной №2 не переписаны под пример. Изменены только сетевые имена, контракт Retrofit и способ локального хранения; пользовательские экраны остались прежними.</p>
+    </section>
+
     <section id="logs">
-      <h2>12. Сноска: как смотреть логи в Android Studio</h2>
+      <h2>13. Сноска: как смотреть логи в Android Studio</h2>
       <div class="note"><b>Тег текущего приложения:</b> <code>Lab2Lifecycle</code>. Автор класса <code>ScreenLifecycleLog</code> логирует Compose-экраны и события Lifecycle.</div>
       <p>Файл: <code>ui/ScreenLifecycle.kt</code>.</p>
       <pre><code>Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_ENTER_COMPOSITION"</span>)
@@ -606,7 +627,7 @@ Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_L
     </section>
 
     <section id="demo">
-      <h2>13. Сценарии для демонстрации</h2>
+      <h2>14. Сценарии для демонстрации</h2>
       <h3>Обычная загрузка</h3>
       <ol>
         <li>Войти в приложение.</li>
@@ -630,11 +651,16 @@ Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_L
     </section>
 
     <section id="questions">
-      <h2>14. Вероятные вопросы на защите</h2>
+      <h2>15. Вероятные вопросы на защите</h2>
 
       <details class="question" open>
         <summary>Почему выбран Retrofit, а не Ktor?</summary>
-        <p>Требование допускает любой клиент. Retrofit выбран по примеру преподавателя, отдельно реализует HTTP-интерфейс через аннотации и хорошо сочетается с Gson. В REMOTE-запросах используется <code>suspend fun</code> и <code>Response&lt;T&gt;</code>.</p>
+        <p>Требование допускает любой клиент. Retrofit выбран по актуальному примеру преподавателя на ветке <code>example-3</code>, реализует HTTP-интерфейс через аннотации и сочетается с Gson. В отличие от примера с callback, в проекте используется <code>suspend fun</code> и <code>Response&lt;T&gt;</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Чем проект отличается от примера преподавателя?</summary>
+        <p>В <code>example-3</code> загрузка находится прямо в Composable и использует <code>enqueue</code>; в Punchline запрос выполняет repository, ViewModel публикует <code>StateFlow</code>, а данные сохраняются в <code>filesDir/jokes_cache.json</code>. Сетевой стек и источник данных те же, но архитектура подходит для существующего проекта и офлайн-требования.</p>
       </details>
 
       <details class="question">
@@ -644,7 +670,7 @@ Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_L
 
       <details class="question">
         <summary>Почему сеть выполняется в IO?</summary>
-        <p><code>fetchPortion()</code> и чтение кэша обёрнуты в <code>withContext(Dispatchers.IO)</code>. Retrofit-вызов <code>suspend</code> и так не блокирует main thread, но явный IO-диспетчер также корректно покрывает чтение и запись SharedPreferences.</p>
+        <p><code>fetchPortion()</code> и чтение кэша обёрнуты в <code>withContext(Dispatchers.IO)</code>. Retrofit-вызов <code>suspend</code> и так не блокирует main thread, но явный IO-диспетчер корректно покрывает чтение и запись файла.</p>
       </details>
 
       <details class="question">
@@ -664,7 +690,7 @@ Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_L
 
       <details class="question">
         <summary>Почему репозиторий принимает Context?</summary>
-        <p>Он получает <code>applicationContext</code> для <code>SharedPreferences</code> и ConnectivityManager. В ViewModel сохраняется не Activity Context, а application context, поэтому нет утечки Activity.</p>
+        <p>Он получает <code>applicationContext</code> для <code>filesDir</code> и ConnectivityManager. В ViewModel сохраняется не Activity Context, а application context, поэтому нет утечки Activity.</p>
       </details>
 
       <details class="question">
@@ -684,11 +710,11 @@ Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_L
     </section>
 
     <section>
-      <h2>15. Мини-конспект</h2>
+      <h2>16. Мини-конспект</h2>
       <div class="grid">
         <article class="card span-6">
           <h3>Три ключевых класса</h3>
-          <p><code>JokeApi</code> — контракт HTTP. <code>RemoteJokeRepository</code> — сеть, кэш и ошибки. <code>ContentViewModel</code> — жизненный цикл загрузки и UI-состояние.</p>
+          <p><code>JokeRetrofitAPI</code> — контракт HTTP. <code>RemoteJokeRepository</code> — сеть, кэш и ошибки. <code>ContentViewModel</code> — жизненный цикл загрузки и UI-состояние.</p>
         </article>
         <article class="card span-6">
           <h3>Три ключевых состояния</h3>

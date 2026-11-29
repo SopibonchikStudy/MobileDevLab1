@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.example.a1lab.data.RemoteJokeRepository
 import com.example.a1lab.domain.RegisteredAccount
 import com.example.a1lab.logging.LoggedActivity
 import com.example.a1lab.navigation.ContentRoute
@@ -33,6 +34,7 @@ class MainActivity : LoggedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val jokeRepository = RemoteJokeRepository(applicationContext)
         setContent {
             val backStack = rememberNavBackStack(StartRoute())
             val current = requireNotNull(backStack.last() as? PunchlineRoute)
@@ -75,7 +77,7 @@ class MainActivity : LoggedActivity() {
                             val model: ContentViewModel = viewModel(
                                 key = "content-${route.state.hashCode()}",
                                 factory = viewModelFactory {
-                                    initializer { ContentViewModel(route.state) }
+                                    initializer { ContentViewModel(route.state, jokeRepository) }
                                 }
                             )
                             ContentFragment(
@@ -110,7 +112,7 @@ class MainActivity : LoggedActivity() {
     ) {
         if (backStack.isEmpty()) return
         backStack[0] = StartRoute(route.settings, account)
-        while (backStack.size > 1) backStack.removeLast()
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
     }
 
     private fun updateContent(backStack: MutableList<NavKey>, state: com.example.a1lab.domain.PunchlineState) {

@@ -2,7 +2,7 @@
     <string name="app_name">Punchline</string>
     <string name="brand_name">Punchline</string>
     <string name="brand_tagline">A joke for every moment</string>
-    <string name="brand_description">A joke collection that is always at hand. No network or background loading.</string>
+    <string name="brand_description">Jokes from JokeAPI with an offline cache for access without a network.</string>
     <string name="first_visit_title">Welcome</string>
     <string name="first_visit_subtitle">Sign in to your local profile or create a new account.</string>
     <string name="welcome_back">Welcome back, %1$s!</string>
@@ -12,7 +12,7 @@
     <string name="sign_in">Sign in</string>
     <string name="continue_action">Continue</string>
     <string name="create_account">Create account</string>
-    <string name="local_storage_note">Session data is passed between application screens.</string>
+    <string name="local_storage_note">After sign-in, the app loads the first joke batch and stores it on the device.</string>
     <string name="registration_title">New stand-up artist</string>
     <string name="registration_subtitle">Create your local Punchline account.</string>
     <string name="display_name_label">Display name</string>
@@ -25,10 +25,16 @@
     <string name="joke_feed_greeting">Hi, %1$s!</string>
     <string name="jokes_found">Jokes in collection: %1$d</string>
     <string name="settings">Settings</string>
-    <string name="refresh_catalog">Shuffle jokes</string>
+    <string name="refresh_catalog">Load jokes</string>
+    <string name="load_more_jokes">Load 10 more jokes</string>
+    <string name="network_error_title">Could not load jokes</string>
+    <string name="network_offline">Check your internet connection. Jokes downloaded earlier remain available from the local cache.</string>
+    <string name="network_empty">The server returned no jokes. Try again.</string>
+    <string name="network_server_error">The server is temporarily unavailable. Try again later.</string>
+    <string name="network_unknown_error">Could not receive data. Check your connection and retry.</string>
     <string name="loading_jokes">Preparing something funny…</string>
     <string name="empty_catalog_title">Nothing funny yet</string>
-    <string name="empty_catalog_message">Restore a joke backup or return to settings.</string>
+    <string name="empty_catalog_message">Load the first joke batch, restore a backup, or return to settings.</string>
     <string name="restore_backup">Restore backup</string>
     <string name="open_settings">Open settings</string>
     <string name="try_again">Try again</string>

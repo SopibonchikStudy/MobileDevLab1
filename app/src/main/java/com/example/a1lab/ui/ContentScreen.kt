@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a1lab.R
+import com.example.a1lab.data.JokeLoadError
 import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.JokeCategory
 import com.example.a1lab.domain.JokeType
@@ -60,7 +62,15 @@ fun ContentScreen(
         }
     ) { padding ->
         when {
-            state.jokes.isEmpty() -> EmptyContent(onRefresh, onRestoreBackup, onSettings, onExit, Modifier.fillMaxSize().padding(padding))
+            state.isLoading && state.jokes.isEmpty() -> LoadingContent(Modifier.fillMaxSize().padding(padding))
+            state.jokes.isEmpty() -> EmptyContent(
+                state.error,
+                onRefresh,
+                onRestoreBackup,
+                onSettings,
+                onExit,
+                Modifier.fillMaxSize().padding(padding)
+            )
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(18.dp),
@@ -76,12 +86,24 @@ fun ContentScreen(
                             )
                             Avatar(state.avatar, state.userName)
                             Text(stringResource(R.string.jokes_found, state.jokes.size))
-                            OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                                Text(stringResource(R.string.refresh_catalog))
+                            state.error?.let { error ->
+                                Text(
+                                    errorMessage(error, state.isOffline),
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onRefresh,
+                                enabled = !state.isLoading,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.load_more_jokes))
                             }
                         }
                     }
                 }
+                if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 items(state.jokes, key = { it.id }) { JokeItem(it) }
             }
         }
@@ -90,6 +112,7 @@ fun ContentScreen(
 
 @Composable
 private fun EmptyContent(
+    error: JokeLoadError?,
     onRefresh: () -> Unit,
     onRestoreBackup: () -> Unit,
     onSettings: () -> Unit,
@@ -97,9 +120,20 @@ private fun EmptyContent(
     modifier: Modifier
 ) {
     Column(modifier.padding(28.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.empty_catalog_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(if (error == null) R.string.empty_catalog_title else R.string.network_error_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.empty_catalog_message), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = if (error == null) {
+                stringResource(R.string.empty_catalog_message)
+            } else {
+                errorMessage(error, error == JokeLoadError.NO_INTERNET)
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(20.dp))
         Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.try_again)) }
         OutlinedButton(onClick = onRestoreBackup, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore_backup)) }
@@ -107,6 +141,29 @@ private fun EmptyContent(
         OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text("Выйти") }
     }
 }
+
+@Composable
+private fun LoadingContent(modifier: Modifier) {
+    Column(
+        modifier.padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.loading_jokes), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun errorMessage(error: JokeLoadError, isOffline: Boolean): String = stringResource(
+    when {
+        isOffline -> R.string.network_offline
+        error == JokeLoadError.EMPTY_RESPONSE -> R.string.network_empty
+        error == JokeLoadError.SERVER -> R.string.network_server_error
+        else -> R.string.network_unknown_error
+    }
+)
 
 @Composable
 private fun JokeItem(joke: JokeCard) {

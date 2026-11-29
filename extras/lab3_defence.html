@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punchline — защита лабораторной №3</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ef;
+      --surface: #fffdf8;
+      --ink: #18352d;
+      --muted: #5e716a;
+      --line: #d8e2dc;
+      --accent: #28624f;
+      --accent-soft: #e3efe9;
+      --warm: #f5e5c8;
+      --code: #102720;
+      --code-ink: #f2f7f4;
+      --danger: #923c33;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    a { color: var(--accent); }
+    code {
+      padding: .12em .35em;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: .9em;
+    }
+    pre {
+      margin: 14px 0 22px;
+      padding: 17px 19px;
+      overflow-x: auto;
+      border-radius: 10px;
+      background: var(--code);
+      color: var(--code-ink);
+      font: 13.5px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+    .comment { color: #91b4a6; }
+    .kw { color: #f3c779; }
+    .str { color: #bfe3b0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1360px;
+      min-height: 100vh;
+      margin: 0 auto;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 30px 22px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    nav strong { display: block; margin-bottom: 16px; font-size: 18px; }
+    nav a {
+      display: block;
+      margin: 4px 0;
+      padding: 7px 9px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    nav a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    main { min-width: 0; padding: 50px clamp(24px, 5vw, 72px) 90px; }
+    header { max-width: 900px; margin-bottom: 48px; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.18; }
+    h1 { margin: 0 0 16px; font-size: clamp(34px, 5vw, 58px); letter-spacing: -.035em; }
+    h2 {
+      margin: 64px 0 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: clamp(25px, 3vw, 36px);
+      letter-spacing: -.02em;
+    }
+    h3 { margin: 30px 0 8px; font-size: 21px; }
+    p { margin: 10px 0 15px; }
+    ul, ol { padding-left: 23px; }
+    li { margin: 6px 0; }
+    .lead { color: var(--muted); font-size: 19px; }
+
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .card, .note, .question, .flow-step {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .card { padding: 20px; }
+    .card h3 { margin-top: 0; }
+    .card p:last-child { margin-bottom: 0; }
+    .tag {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .note {
+      margin: 20px 0;
+      padding: 17px 20px;
+      border-left: 5px solid var(--accent);
+      background: #eef6f1;
+    }
+    .warn { border-left-color: #c58932; background: #fff6e7; }
+    .danger { border-left-color: var(--danger); background: #fff0ee; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 9px;
+      margin: 20px 0;
+    }
+    .flow-step { position: relative; padding: 13px 12px; font-size: 13px; }
+    .flow-step b { display: block; margin-bottom: 4px; color: var(--accent); }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: -13px;
+      z-index: 1;
+      color: var(--accent);
+      font-size: 20px;
+      transform: translateY(-50%);
+    }
+
+    table { width: 100%; margin: 16px 0 25px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--accent-soft); color: var(--accent); }
+
+    details.question { margin: 10px 0; padding: 16px 18px; }
+    details.question summary { cursor: pointer; font-weight: 750; }
+    details.question p:last-child { margin-bottom: 0; }
+
+    .tree { font: 13.5px/1.55 "SFMono-Regular", Consolas, monospace; white-space: pre; overflow-x: auto; }
+    .path { color: var(--muted); font: 12px/1.4 "SFMono-Regular", Consolas, monospace; }
+    .chapter { font-size: 13px; color: var(--muted); margin-top: -10px; }
+
+    @media (max-width: 960px) {
+      .layout { display: block; }
+      nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav a { display: inline-block; }
+      main { padding: 32px 22px 70px; }
+      .span-6, .span-4, .span-8 { grid-column: span 12; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "↓"; top: auto; right: 50%; bottom: -17px; }
+    }
+
+    @media print {
+      nav { display: none; }
+      .layout { display: block; }
+      main { padding: 0; }
+      pre, .card, .note, details { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Содержание">
+    <strong>Punchline · Lab 3</strong>
+    <a href="#essence">Суть работы</a>
+    <a href="#flow">Путь данных</a>
+    <a href="#files">Карта файлов</a>
+    <a href="#permissions">Разрешения</a>
+    <a href="#retrofit">Retrofit и модели</a>
+    <a href="#repository">Репозиторий</a>
+    <a href="#cache">Офлайн-кэш</a>
+    <a href="#viewmodel">ViewModel</a>
+    <a href="#ui">Compose-экран</a>
+    <a href="#errors">Ошибки</a>
+    <a href="#lab2">Связь с Lab 2</a>
+    <a href="#logs">Логи и Logcat</a>
+    <a href="#demo">Проверка на защите</a>
+    <a href="#questions">Вопросы</a>
+  </nav>
+
+  <main>
+    <header>
+      <p class="eyebrow">Лабораторная №3 · работа с сетью</p>
+      <h1>Как устроен Punchline</h1>
+      <p class="lead">Практическая шпаргалка по конкретной реализации: JokeAPI → Retrofit/Gson → репозиторий → ViewModel → Compose. Здесь есть реальные фрагменты проекта, ветки ошибок, офлайн-кэш и краткая связь с лабораторной №2.</p>
+      <p><span class="tag">Retrofit 3.0.0</span><span class="tag">Gson</span><span class="tag">Kotlin Coroutines</span><span class="tag">StateFlow</span><span class="tag">Jetpack Compose</span><span class="tag">Navigation3</span></p>
+    </header>
+
+    <section id="essence">
+      <h2>1. Что именно добавлено</h2>
+      <div class="grid">
+        <article class="card span-6">
+          <h3>Сетевая часть</h3>
+          <p>Приложение получает шутки из JokeAPI. Создан Retrofit-клиент, JSON-модели ответа и репозиторий с логикой порционной загрузки.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Локальная часть</h3>
+          <p>Каждая успешно полученная порция дописывается в общий список и сохраняется в <code>SharedPreferences</code>. При сетевой ошибке ранее загруженные данные не пропадают.</p>
+        </article>
+      </div>
+      <div class="note">
+        <b>Одним предложением для преподавателя:</b> после входа открывается экран коллекции, его ViewModel читает офлайн-кэш, затем запрашивает у JokeAPI порцию из 10 шуток; успешный ответ объединяется без дублей и сохраняется, а при сбое UI показывает ошибку и доступный кэш.
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2>2. Путь данных</h2>
+      <div class="flow" aria-label="Схема загрузки">
+        <div class="flow-step"><b>UI</b>Открыт ContentScreen</div>
+        <div class="flow-step"><b>ViewModel</b>loadStartupPortion()</div>
+        <div class="flow-step"><b>Repository</b>fetchPortion(10)</div>
+        <div class="flow-step"><b>JokeAPI</b>GET amount=10</div>
+        <div class="flow-step"><b>State</b>Список, флаг загрузки, ошибка</div>
+      </div>
+      <ol>
+        <li><code>MainActivity</code> создаёт один <code>RemoteJokeRepository</code> и передаёт его в фабрику <code>ContentViewModel</code>.</li>
+        <li>В <code>init</code> ViewModel вызывается <code>loadStartupPortion()</code>: сначала читается кэш, затем запрашивается новая порция.</li>
+        <li>Репозиторий проверяет сеть, вызывает Retrofit, проверяет HTTP-статус и тело ответа.</li>
+        <li>Gson превращает JSON в <code>JokeApiResponse</code>, затем Mapper — в доменные <code>JokeCard</code>.</li>
+        <li>ViewModel объединяет старый и новый списки через <code>distinctBy(id)</code>, сохраняет состояние и отправляет его в Compose.</li>
+      </ol>
+    </section>
+
+    <section id="files">
+      <h2>3. Карта кода</h2>
+      <pre class="tree">app/src/main/java/com/example/a1lab/
+├── data/
+│   ├── JokeRepository.kt       ← сеть + кэш + JSON → JokeCard
+│   └── network/
+│       ├── JokeApi.kt          ← endpoint и DTO ответа
+│       └── JokeApiClient.kt    ← создание Retrofit
+├── viewmodel/
+│   └── ContentViewModel.kt     ← состояния и загрузка порций
+├── ui/
+│   ├── ContentScreen.kt        ← список, загрузка, ошибки
+│   └── ScreenFragments.kt      ← связь VM с UI
+├── domain/
+│   └── Models.kt               ← JokeCard, PunchlineState
+├── navigation/
+│   └── PunchlineRoutes.kt      ← маршруты Navigation3
+└── MainActivity.kt             ← создание репозитория и VM
+
+app/src/main/AndroidManifest.xml
+app/build.gradle.kts
+gradle/libs.versions.toml
+app/src/test/java/com/example/a1lab/data/JokeResponseTest.kt</pre>
+      <p class="path">Все дальнейшие пути указаны относительно корня проекта.</p>
+    </section>
+
+    <section id="permissions">
+      <h2>4. Разрешения и зависимости</h2>
+      <h3>AndroidManifest.xml</h3>
+      <pre><code><span class="kw">&lt;uses-permission</span> android:name=<span class="str">"android.permission.INTERNET"</span> <span class="kw">/&gt;</span>
+<span class="kw">&lt;uses-permission</span> android:name=<span class="str">"android.permission.ACCESS_NETWORK_STATE"</span> <span class="kw">/&gt;</span></code></pre>
+      <p><code>INTERNET</code> нужен для HTTP-запроса. <code>ACCESS_NETWORK_STATE</code> позволяет проверить активную сеть до запроса. Runtime-запроса этих разрешений нет: они относятся к normal permissions.</p>
+
+      <h3>app/build.gradle.kts</h3>
+      <pre><code>implementation(libs.retrofit)
+implementation(libs.converter.gson)
+implementation(libs.gson)</code></pre>
+      <p>Версии вынесены в Version Catalog <code>gradle/libs.versions.toml</code>: Retrofit <code>3.0.0</code>, converter-gson <code>3.0.0</code>, Gson <code>2.15.0</code>.</p>
+      <div class="note warn">Код сетевой части не требует <code>kotlinx.serialization</code>. Плагин сериализации остался в проекте от прежней структуры, а фактический JSON-конвертер здесь — Gson.</div>
+    </section>
+
+    <section id="retrofit">
+      <h2>5. Retrofit: endpoint и DTO</h2>
+      <p>Файл: <code>data/network/JokeApi.kt</code>.</p>
+      <pre><code>interface JokeApi {
+    @GET(<span class="str">"joke/Programming"</span>)
+    <span class="kw">suspend fun</span> getJokes(@Query(<span class="str">"amount"</span>) amount: Int):
+        Response&lt;JokeApiResponse&gt;
+}</code></pre>
+      <ul>
+        <li><code>@GET</code> задаёт путь. База <code>https://v2.jokeapi.dev/</code> находится в <code>JokeApiClient</code>.</li>
+        <li><code>@Query("amount")</code> создаёт параметр запроса. UI просит 10, репозиторий дополнительно ограничивает число диапазоном 1–10.</li>
+        <li><code>suspend</code> позволяет вызывать запрос из ViewModel без ручных callbacks и без блокировки main thread.</li>
+        <li><code>Response&lt;T&gt;</code> нужен, чтобы явно проверять HTTP-код и тело ответа.</li>
+      </ul>
+
+      <h3>Почему поля Nullable</h3>
+      <pre><code>data <span class="kw">class</span> JokeResponse(
+    <span class="kw">val</span> id: Int? = <span class="kw">null</span>,
+    <span class="kw">val</span> category: String? = <span class="kw">null</span>,
+    <span class="kw">val</span> type: String? = <span class="kw">null</span>,
+    <span class="kw">val</span> joke: String? = <span class="kw">null</span>,
+    <span class="kw">val</span> setup: String? = <span class="kw">null</span>,
+    <span class="kw">val</span> delivery: String? = <span class="kw">null</span>,
+    <span class="kw">val</span> safe: Boolean? = <span class="kw">null</span>,
+    <span class="kw">val</span> lang: String? = <span class="kw">null</span>
+)</code></pre>
+      <p>Один и тот же DTO описывает два разных JSON-формата JokeAPI:</p>
+      <table>
+        <thead><tr><th>type</th><th>Текстовые поля</th><th>Пример</th></tr></thead>
+        <tbody>
+          <tr><td><code>single</code></td><td><code>joke</code></td><td>Одна законченная шутка</td></tr>
+          <tr><td><code>twopart</code></td><td><code>setup</code>, <code>delivery</code></td><td>Вопрос и ответ</td></tr>
+        </tbody>
+      </table>
+      <p>Поэтому поля nullable: отсутствующее значение Gson оставит как <code>null</code>, а mapper выберет правильный вариант.</p>
+
+      <h3>Создание клиента</h3>
+      <p>Файл: <code>data/network/JokeApiClient.kt</code>.</p>
+      <pre><code><span class="kw">object</span> JokeApiClient {
+    <span class="kw">private const val</span> BASE_URL = <span class="str">"https://v2.jokeapi.dev/"</span>
+
+    <span class="kw">val</span> service: JokeApi <span class="kw">by lazy</span> {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(JokeApi::class.java)
+    }
+}</code></pre>
+      <p><code>by lazy</code> создаёт Retrofit один раз при первом обращении. <code>GsonConverterFactory</code> отвечает за JSON-десериализацию.</p>
+    </section>
+
+    <section id="repository">
+      <h2>6. Репозиторий и порционность</h2>
+      <p>Файл: <code>data/JokeRepository.kt</code>. Интерфейс отделяет ViewModel от конкретной реализации.</p>
+      <pre><code><span class="kw">interface</span> JokeRepository {
+    <span class="kw">suspend fun</span> fetchPortion(amount: Int): JokeLoadResult
+    <span class="kw">suspend fun</span> loadCached(): List&lt;JokeCard&gt;
+}</code></pre>
+      <p><code>JokeLoadResult</code> содержит сразу три части результата: полученные шутки, признак использования кэша и тип ошибки.</p>
+      <pre><code>data <span class="kw">class</span> JokeLoadResult(
+    <span class="kw">val</span> jokes: List&lt;JokeCard&gt;,
+    <span class="kw">val</span> usedCache: Boolean = <span class="kw">false</span>,
+    <span class="kw">val</span> error: JokeLoadError? = <span class="kw">null</span>
+)</code></pre>
+
+      <h3>Основная загрузка</h3>
+      <pre><code><span class="kw">override suspend fun</span> fetchPortion(amount: Int):
+    JokeLoadResult = withContext(Dispatchers.IO) {
+    <span class="kw">if</span> (!isOnline()) {
+        <span class="kw">return</span>@withContext cachedFailure(JokeLoadError.NO_INTERNET)
+    }
+
+    <span class="kw">val</span> response = api.getJokes(amount.coerceIn(1, MAX_PORTION_SIZE))
+    <span class="kw">if</span> (!response.isSuccessful) {
+        <span class="kw">return</span>@withContext cachedFailure(JokeLoadError.SERVER, response)
+    }
+
+    <span class="kw">val</span> received = body.jokes.orEmpty().mapNotNull(JokeResponse::toJokeCard)
+    cache.save((cache.load() + received).distinctBy(JokeCard::id))
+    JokeLoadResult(received)
+}</code></pre>
+      <p>Для объяснения важны четыре решения:</p>
+      <ul>
+        <li><code>Dispatchers.IO</code> — сеть и работа с preferences выполняются вне главного потока.</li>
+        <li><code>coerceIn(1, 10)</code> — защита контракта API от некорректного количества.</li>
+        <li><code>mapNotNull</code> — некорректная запись без id или текста отбрасывается, не роняя весь ответ.</li>
+        <li><code>distinctBy(JokeCard::id)</code> — устраняет повторные шутки в кэше.</li>
+      </ul>
+      <p>JokeAPI не даёт стабильного курсора страницы для этого endpoint. Поэтому «следующая порция» здесь — новый запрос случайных 10 объектов; дубликаты удаляются локально по API id. Не стоит говорить на защите, что это настоящая нумерованная пагинация.</p>
+
+      <h3>Проверка сети</h3>
+      <pre><code><span class="kw">val</span> manager = appContext.getSystemService(ConnectivityManager::class.java)
+    ?: <span class="kw">return false</span>
+<span class="kw">val</span> capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
+    ?: <span class="kw">return false</span>
+<span class="kw">return</span> capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)</code></pre>
+      <p>Это быстрая предварительная проверка. Она не гарантирует, что сервер доступен, поэтому <code>try/catch</code> и обработка HTTP-кода остаются обязательными.</p>
+    </section>
+
+    <section id="cache">
+      <h2>7. Офлайн-хранилище</h2>
+      <p>Кэш реализован приватным классом <code>JokeCache</code> в том же файле репозитория.</p>
+      <pre><code><span class="kw">private class</span> JokeCache(context: Context) {
+    <span class="kw">private val</span> preferences = context.getSharedPreferences(
+        <span class="str">"joke_api_cache"</span>, Context.MODE_PRIVATE
+    )
+    <span class="kw">private val</span> gson = Gson()
+
+    <span class="kw">fun</span> load(): List&lt;JokeCard&gt; = runCatching {
+        preferences.getString(<span class="str">"jokes"</span>, <span class="kw">null</span>)
+            ?.let { gson.fromJson(it, Array&lt;JokeCard&gt;::class.java)?.toList() }
+            .orEmpty()
+    }.getOrDefault(emptyList())
+
+    <span class="kw">fun</span> save(jokes: List&lt;JokeCard&gt;) {
+        preferences.edit().putString(<span class="str">"jokes"</span>, gson.toJson(jokes)).apply()
+    }
+}</code></pre>
+      <ul>
+        <li>Список хранится одной JSON-строкой в приватных <code>SharedPreferences</code>.</li>
+        <li>Ключ хранилища — <code>joke_api_cache</code>, ключ значения — <code>jokes</code>.</li>
+        <li><code>runCatching</code> защищает от повреждённого JSON: вместо падения будет пустой список.</li>
+        <li>Кэш наполняется только успешными порциями. При ошибке старые данные не очищаются.</li>
+        <li><code>apply()</code> асинхронно записывает данные на диск. Вызов уже находится на <code>Dispatchers.IO</code>.</li>
+      </ul>
+      <div class="note"><b>Связь с постановкой:</b> кэш — «резервное хранилище для последующего использования вне интернет-доступа». При старте ViewModel сначала загружает его, затем пытается получить сетевую порцию.</div>
+    </section>
+
+    <section id="viewmodel">
+      <h2>8. ContentViewModel: состояния и загрузка</h2>
+      <p>Файл: <code>viewmodel/ContentViewModel.kt</code>.</p>
+      <pre><code>data <span class="kw">class</span> ContentUiState(
+    <span class="kw">val</span> userName: String = <span class="str">""</span>,
+    <span class="kw">val</span> avatar: String = <span class="str">"smile"</span>,
+    <span class="kw">val</span> jokes: List&lt;JokeCard&gt; = emptyList(),
+    <span class="kw">val</span> settings: AppSettings = AppSettings(),
+    <span class="kw">val</span> isLoading: Boolean = <span class="kw">false</span>,
+    <span class="kw">val</span> isOffline: Boolean = <span class="kw">false</span>,
+    <span class="kw">val</span> error: JokeLoadError? = <span class="kw">null</span>
+)</code></pre>
+      <p>UI получает одно неизменяемое состояние. Ему не нужно знать, как именно устроен Retrofit.</p>
+
+      <h3>Автозагрузка при создании</h3>
+      <pre><code><span class="kw">init</span> {
+    loadStartupPortion()
+}
+
+<span class="kw">private fun</span> loadStartupPortion() {
+    mutable.value = mutable.value.copy(isLoading = <span class="kw">true</span>, error = <span class="kw">null</span>)
+    viewModelScope.launch {
+        <span class="kw">val</span> cached = repository.loadCached()
+        <span class="kw">if</span> (cached.isNotEmpty()) {
+            snapshot = snapshot.copy(jokes = cached)
+            mutable.value = snapshot.toUiState().copy(isLoading = <span class="kw">true</span>)
+        }
+        requestPortion()
+    }
+}</code></pre>
+      <p>Это выполняет требование «запрос при открытии ContentFragment»: VM создаётся для маршрута коллекции, и стартовая загрузка запускается из <code>init</code>. <code>viewModelScope</code> отменяет корутину при уничтожении ViewModel.</p>
+
+      <h3>Флаг isLoading выполняет две задачи</h3>
+      <pre><code><span class="kw">fun</span> loadNextPage() {
+    <span class="kw">if</span> (mutable.value.isLoading) <span class="kw">return</span>
+    mutable.value = mutable.value.copy(isLoading = <span class="kw">true</span>, error = <span class="kw">null</span>)
+    viewModelScope.launch { requestPortion() }
+}</code></pre>
+      <ul>
+        <li>Показывает индикатор в UI.</li>
+        <li>Блокирует двойной параллельный запрос, если пользователь несколько раз нажал кнопку.</li>
+      </ul>
+
+      <h3>Объединение порций</h3>
+      <pre><code><span class="kw">val</span> merged = (snapshot.jokes + result.jokes).distinctBy(JokeCard::id)
+snapshot = snapshot.copy(jokes = merged)
+mutable.value = snapshot.toUiState()</code></pre>
+      <p><code>snapshot</code> — приватное доменное состояние текущей сессии. <code>mutable</code> — публичный UI-поток. После изменения <code>snapshot</code> ViewModel публикует новый <code>ContentUiState</code>.</p>
+      <p>Сообщения об успехе и офлайне идут не в основной state, а в <code>Channel</code>, поэтому не повторяются после каждой рекомпозиции:</p>
+      <pre><code><span class="kw">private val</span> messages = Channel&lt;String&gt;(Channel.BUFFERED)
+<span class="kw">val</span> events = messages.receiveAsFlow()
+messages.trySend(<span class="str">"Загружена новая порция шуток"</span>)</code></pre>
+    </section>
+
+    <section id="ui">
+      <h2>9. Compose-экран</h2>
+      <p>Файл: <code>ui/ContentScreen.kt</code>.</p>
+      <pre><code><span class="kw">when</span> {
+    state.isLoading &amp;&amp; state.jokes.isEmpty() -&gt; LoadingContent(...)
+    state.jokes.isEmpty() -&gt; EmptyContent(...)
+    <span class="kw">else</span> -&gt; LazyColumn(...) { ... }
+}</code></pre>
+      <p>Экран имеет три визуальных режима:</p>
+      <ul>
+        <li>первичная загрузка без данных — индикатор и текст «Готовим смешное…»;</li>
+        <li>пустой список — сообщение об ошибке или пустой коллекции и кнопка повтора;</li>
+        <li>есть данные — карточка пользователя, список и кнопка «Загрузить ещё 10 шуток».</li>
+      </ul>
+      <p>Если офлайн-кэш уже показан, сетевой индикатор отображается отдельным элементом списка, поэтому пользователь продолжает видеть старые шутки во время нового запроса.</p>
+      <pre><code>OutlinedButton(
+    onClick = onRefresh,
+    enabled = !state.isLoading
+) {
+    Text(stringResource(R.string.load_more_jokes))
+}
+...
+items(state.jokes, key = { it.id }) { JokeItem(it) }</code></pre>
+      <p><code>key = { it.id }</code> помогает Compose сохранять идентичность элементов списка и уменьшает лишние перестроения.</p>
+
+      <h3>Связь слоя UI и ViewModel</h3>
+      <p>Файл: <code>ui/ScreenFragments.kt</code>.</p>
+      <pre><code>ScreenLifecycleLog(<span class="str">"ContentFragment"</span>)
+<span class="kw">val</span> state <span class="kw">by</span> model.state.collectAsStateWithLifecycle()
+
+ContentScreen(
+    state = state,
+    onRefresh = model::loadNextPage,
+    ...
+)</code></pre>
+      <p><code>collectAsStateWithLifecycle()</code> собирает <code>StateFlow</code> только в активном состоянии Lifecycle. Кнопка не содержит сетевой логики — она лишь передаёт событие в ViewModel.</p>
+
+      <h3>Создание зависимости</h3>
+      <p>В <code>MainActivity.kt</code> репозиторий создаётся до Compose-дерева и передаётся в VM:</p>
+      <pre><code><span class="kw">val</span> jokeRepository = RemoteJokeRepository(applicationContext)
+
+initializer { ContentViewModel(route.state, jokeRepository) }</code></pre>
+      <p>Конструктор ViewModel принимает интерфейс <code>JokeRepository</code>, а не создаёт Retrofit самостоятельно. В тестах это позволило бы подставить fake-реализацию.</p>
+    </section>
+
+    <section id="errors">
+      <h2>10. Обработка ошибок</h2>
+      <table>
+        <thead><tr><th>Случай</th><th>В коде</th><th>Результат для пользователя</th></tr></thead>
+        <tbody>
+          <tr><td>Нет активной сети</td><td><code>NO_INTERNET</code></td><td>Офлайн-сообщение; кэш показывается, если есть</td></tr>
+          <tr><td>HTTP 4xx/5xx</td><td><code>!response.isSuccessful</code></td><td>Ошибка сервера и кнопка повтора</td></tr>
+          <tr><td>Пустое body</td><td><code>response.body() == null</code></td><td><code>EMPTY_RESPONSE</code></td></tr>
+          <tr><td>JSON API сообщает error</td><td><code>body.error</code></td><td><code>SERVER</code></td></tr>
+          <tr><td>Пустой или невалидный список</td><td><code>received.isEmpty()</code></td><td><code>EMPTY_RESPONSE</code></td></tr>
+          <tr><td>Ошибка ввода-вывода</td><td><code>catch (IOException)</code></td><td><code>NO_INTERNET</code></td></tr>
+          <tr><td>Другое исключение запроса</td><td><code>catch (Exception)</code></td><td><code>UNKNOWN</code></td></tr>
+        </tbody>
+      </table>
+      <pre><code><span class="kw">private fun</span> cachedFailure(reason: JokeLoadError, response: Response&lt;*&gt;? = <span class="kw">null</span>):
+    JokeLoadResult {
+    <span class="kw">val</span> cached = cache.load()
+    <span class="kw">return</span> JokeLoadResult(
+        jokes = cached,
+        usedCache = cached.isNotEmpty(),
+        error = reason
+    )
+}</code></pre>
+      <p>Ключевая ветка ViewModel:</p>
+      <pre><code><span class="kw">if</span> (result.usedCache) {
+    mutable.value = snapshot.toUiState().copy(
+        isLoading = <span class="kw">false</span>,
+        isOffline = result.error == JokeLoadError.NO_INTERNET,
+        error = result.error
+    )
+} <span class="kw">else</span> {
+    mutable.value = mutable.value.copy(
+        isLoading = <span class="kw">false</span>,
+        isOffline = result.error == JokeLoadError.NO_INTERNET,
+        error = result.error
+    )
+}</code></pre>
+      <div class="note danger"><b>Точность формулировки:</b> <code>usedCache = true</code> означает, что при сбое удалось вернуть уже сохранённые записи. Но <code>isOffline = true</code> выставляется только для <code>NO_INTERNET</code>, поэтому ошибка сервера с кэшем отображается как ошибка сервера, а не как «нет интернета».</div>
+    </section>
+
+    <section id="lab2">
+      <h2>11. Что осталось от лабораторной №2</h2>
+      <p>Структура приложения не переделывалась. Сетевая часть встроена в существующий сценарий коллекции.</p>
+      <div class="grid">
+        <article class="card span-4"><h3>Авторизация</h3><p><code>StartViewModel</code> по-прежнему проверяет логин и пароль. После успеха создаётся <code>PunchlineState</code>, но список шуток теперь стартует пустым и наполняется сетью.</p></article>
+        <article class="card span-4"><h3>Навигация</h3><p>Осталась Navigation3 с одной <code>MainActivity</code>. Добавлен только общий репозиторий для фабрики экрана коллекции.</p></article>
+        <article class="card span-4"><h3>Настройки и резерв</h3><p>Профиль, тема, язык, масштаб текста и резервная копия коллекции сохранены. Сетевой кэш и пользовательская резервная копия — разные механизмы.</p></article>
+      </div>
+      <h3>Почему это авторизованный контент</h3>
+      <p>Пользователь сначала проходит экран входа, и только после <code>StartEvent.Authenticated</code> навигация заменяет стартовый маршрут на <code>ContentRoute</code>. Именно на маршруте коллекции создаётся <code>ContentViewModel</code> и начинается загрузка.</p>
+      <h3>Что не нужно путать</h3>
+      <ul>
+        <li><strong>Офлайн-кэш шуток</strong> — <code>SharedPreferences</code>, имя <code>joke_api_cache</code>, автоматически пополняется каждой успешной сетевой порцией.</li>
+        <li><strong>Резервная копия сессии</strong> — поле <code>backup</code> в <code>PunchlineState</code> и действия в настройках <code>SettingsViewModel</code>.</li>
+      </ul>
+    </section>
+
+    <section id="logs">
+      <h2>12. Сноска: как смотреть логи в Android Studio</h2>
+      <div class="note"><b>Тег текущего приложения:</b> <code>Lab2Lifecycle</code>. Автор класса <code>ScreenLifecycleLog</code> логирует Compose-экраны и события Lifecycle.</div>
+      <p>Файл: <code>ui/ScreenLifecycle.kt</code>.</p>
+      <pre><code>Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_ENTER_COMPOSITION"</span>)
+...
+Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: $eventName"</span>)
+...
+Log.d(<span class="str">"Lab2Lifecycle"</span>, <span class="str">"$screen: ON_LEAVE_COMPOSITION"</span>)</code></pre>
+      <p>Логируется <code>StartFragment</code>, <code>RegistrationFragment</code>, <code>ContentFragment</code> и <code>SettingsFragment</code>. Пример строки:</p>
+      <pre><code>D/Lab2Lifecycle: ContentFragment: ON_RESUME</code></pre>
+
+      <h3>Порядок действий в Android Studio</h3>
+      <ol>
+        <li>Запустите APK на эмуляторе или подключённом устройстве.</li>
+        <li>В нижней панели Android Studio откройте вкладку <strong>Logcat</strong>.</li>
+        <li>В строке фильтра введите <code>tag:Lab2Lifecycle</code>. Можно ввести просто <code>Lab2Lifecycle</code>.</li>
+        <li>Выберите уровень <code>Debug</code> или <code>Verbose</code>, чтобы не отфильтровать сообщения <code>Log.d</code>.</li>
+        <li>Сверху проверьте устройство и процесс <code>com.example.a1lab</code>.</li>
+        <li>Перейдите по экранам и наблюдайте <code>ON_ENTER_COMPOSITION</code>, Lifecycle-события и <code>ON_LEAVE_COMPOSITION</code>.</li>
+        <li>Для записи в отчёт нажмите кнопку очистки, повторите сценарий и используйте экспорт/копирование видимых строк.</li>
+      </ol>
+      <p>Полезно временно включить фильтр по имени экрана: <code>tag:Lab2Lifecycle ContentFragment</code>. Если Android Studio показывает фильтры как отдельные поля, укажите <code>Lab2Lifecycle</code> в Tag и <code>ContentFragment</code> в Message.</p>
+
+      <h3>Через терминал</h3>
+      <pre><code>adb logcat -s Lab2Lifecycle</code></pre>
+      <p>Этот вариант показывает все Lifecycle-сообщения приложения через ADB. Для снятия логов лучше запускать команду из корня проекта в отдельном терминале.</p>
+      <div class="note warn">Логи жизненного цикла не являются логами сетевых запросов: в репозитории нет логирования URL, HTTP-кода или ответа. Если преподаватель спросит именно про сеть, корректно сказать, что ошибки отражаются в <code>ContentUiState</code>, а не пишутся отдельным тегом.</div>
+    </section>
+
+    <section id="demo">
+      <h2>13. Сценарии для демонстрации</h2>
+      <h3>Обычная загрузка</h3>
+      <ol>
+        <li>Войти в приложение.</li>
+        <li>Открыть коллекцию: появляется индикатор, затем 10 шуток.</li>
+        <li>Нажать «Загрузить ещё 10 шуток»: запрос выполняется снова, список расширяется без дублей.</li>
+      </ol>
+
+      <h3>Работа с кэшем</h3>
+      <ol>
+        <li>Один раз успешно загрузить коллекцию и убедиться, что карточки есть.</li>
+        <li>Отключить интернет на устройстве и снова открыть экран коллекции.</li>
+        <li>Должны отобразиться сохранённые шутки и сообщение об офлайне.</li>
+      </ol>
+
+      <h3>Ошибка сервера</h3>
+      <p>При HTTP-ошибке с уже существующим кэшем список остаётся видимым, но под ним выводится сообщение об ошибке сервера. Без кэша экран показывает <code>EmptyContent</code> и кнопку «Повторить».</p>
+
+      <h3>Быстрая проверка проекта</h3>
+      <pre><code>./gradlew test assembleDebug --quiet</code></pre>
+      <p>В текущем состоянии сборка проходит. Unit-тесты <code>JokeResponseTest</code> проверяют оба формата JokeAPI и отбрасывание некорректной записи без текста.</p>
+    </section>
+
+    <section id="questions">
+      <h2>14. Вероятные вопросы на защите</h2>
+
+      <details class="question" open>
+        <summary>Почему выбран Retrofit, а не Ktor?</summary>
+        <p>Требование допускает любой клиент. Retrofit выбран по примеру преподавателя, отдельно реализует HTTP-интерфейс через аннотации и хорошо сочетается с Gson. В REMOTE-запросах используется <code>suspend fun</code> и <code>Response&lt;T&gt;</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Где именно запрашивается следующая порция?</summary>
+        <p><code>ContentViewModel.loadNextPage()</code> вызывает <code>fetchPortion(PAGE_SIZE)</code>. <code>PAGE_SIZE = 10</code>, а Retrofit получает <code>?amount=10</code>. Это порционная загрузка, но не классическая пагинация с номером страницы: JokeAPI не предоставляет cursor/page-параметр для выбранного endpoint, поэтому применяется новый случайный пакет и дедупликация.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему сеть выполняется в IO?</summary>
+        <p><code>fetchPortion()</code> и чтение кэша обёрнуты в <code>withContext(Dispatchers.IO)</code>. Retrofit-вызов <code>suspend</code> и так не блокирует main thread, но явный IO-диспетчер также корректно покрывает чтение и запись SharedPreferences.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что будет, если JSON станет повреждённым?</summary>
+        <p><code>JokeCache.load()</code> использует <code>runCatching</code> и возвращает пустой список. Экран перейдёт в пустое/ошибочное состояние вместо аварийного завершения.</p>
+      </details>
+
+      <details class="question">
+        <summary>Зачем одновременно isOffline и error?</summary>
+        <p><code>error</code> сообщает конкретную причину, а <code>isOffline</code> — был ли сбой именно из-за отсутствия сети. UI по ним выбирает текст ошибки. Флаг нужен отдельно от <code>usedCache</code>, потому что кэш может вернуться и при ошибке сервера.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему DTO не используется напрямую в UI?</summary>
+        <p>DTO описывает форму сервера и допускает nullable-поля. UI нужна стабильная доменная модель <code>JokeCard</code> с enum-категориями, единым <code>setup/punchline</code> и вычисленным количеством слов. Mapper изолирует такие детали в data-слое.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему репозиторий принимает Context?</summary>
+        <p>Он получает <code>applicationContext</code> для <code>SharedPreferences</code> и ConnectivityManager. В ViewModel сохраняется не Activity Context, а application context, поэтому нет утечки Activity.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему порция не заменяет старые шутки?</summary>
+        <p>По сценарию кнопки «Загрузить ещё» новый список объединяется с текущим: <code>(snapshot.jokes + result.jokes).distinctBy { id }</code>. Кэш также хранит накопленные записи, поэтому при перезапуске ранее полученные шутки сохраняются.</p>
+      </details>
+
+      <details class="question">
+        <summary>Где логи?</summary>
+        <p>Тег <code>Lab2Lifecycle</code>, класс <code>ScreenLifecycleLog</code>, файл <code>ui/ScreenLifecycle.kt</code>. В Android Studio: вкладка Logcat → фильтр <code>tag:Lab2Lifecycle</code> → уровень Debug/Verbose. Через терминал: <code>adb logcat -s Lab2Lifecycle</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Какая обработка ошибок реализована?</summary>
+        <p>Предварительная проверка сети, проверка HTTP-кода, nullable body, флаг <code>error</code> внутри JSON, пустой список после маппинга, <code>IOException</code> и общий <code>Exception</code>. При наличии кэша он не уничтожается; UI получает конкретный <code>JokeLoadError</code>.</p>
+      </details>
+    </section>
+
+    <section>
+      <h2>15. Мини-конспект</h2>
+      <div class="grid">
+        <article class="card span-6">
+          <h3>Три ключевых класса</h3>
+          <p><code>JokeApi</code> — контракт HTTP. <code>RemoteJokeRepository</code> — сеть, кэш и ошибки. <code>ContentViewModel</code> — жизненный цикл загрузки и UI-состояние.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Три ключевых состояния</h3>
+          <p><code>isLoading</code> — идёт запрос. <code>error</code> — причина сбоя. <code>jokes</code> — данные из сети и/или локального кэша.</p>
+        </article>
+      </div>
+      <p class="lead">Если нужно объяснить проект за 30 секунд: Retrofit получает 10 шуток, Gson разбирает JSON, repository нормализует данные и сохраняет их; ViewModel накапливает список и отдаёт Compose единое состояние; при сбое сети или сервера приложение показывает ошибку и не теряет офлайн-кэш.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -2,7 +2,6 @@ package com.example.a1lab.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.example.a1lab.domain.AppSettings
-import com.example.a1lab.domain.HardcodedJokes
 import com.example.a1lab.domain.PasswordVerifier
 import com.example.a1lab.domain.PunchlineState
 import com.example.a1lab.domain.RegisteredAccount
@@ -103,7 +102,7 @@ class StartViewModel(
                 PunchlineState(
                     profile = registered.profile,
                     settings = settings,
-                    jokes = HardcodedJokes.shuffled()
+                    jokes = emptyList()
                 )
             )
         )

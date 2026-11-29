@@ -2,7 +2,7 @@
     <string name="app_name">Punchline</string>
     <string name="brand_name">Punchline</string>
     <string name="brand_tagline">Шутка всегда к месту</string>
-    <string name="brand_description">Подборка шуток, которая всегда под рукой. Без сети и фоновых загрузок.</string>
+    <string name="brand_description">Подборка шуток с сервера JokeAPI и офлайн-кэшем для работы без сети.</string>
     <string name="first_visit_title">Добро пожаловать</string>
     <string name="first_visit_subtitle">Войдите в локальный профиль или создайте новый аккаунт.</string>
     <string name="welcome_back">С возвращением, %1$s!</string>
@@ -12,7 +12,7 @@
     <string name="sign_in">Войти</string>
     <string name="continue_action">Продолжить</string>
     <string name="create_account">Создать аккаунт</string>
-    <string name="local_storage_note">Данные текущей сессии передаются между экранами приложения.</string>
+    <string name="local_storage_note">После входа приложение загрузит первую порцию шуток и сохранит её на устройстве.</string>
     <string name="registration_title">Новый стендапер</string>
     <string name="registration_subtitle">Создайте локальный аккаунт Punchline.</string>
     <string name="display_name_label">Отображаемое имя</string>
@@ -25,10 +25,16 @@
     <string name="joke_feed_greeting">Привет, %1$s!</string>
     <string name="jokes_found">Шуток в подборке: %1$d</string>
     <string name="settings">Настройки</string>
-    <string name="refresh_catalog">Перемешать шутки</string>
+    <string name="refresh_catalog">Загрузить шутки</string>
+    <string name="load_more_jokes">Загрузить ещё 10 шуток</string>
+    <string name="network_error_title">Не удалось загрузить шутки</string>
+    <string name="network_offline">Проверьте подключение к интернету. Если шутки уже загружались, они останутся доступны из локального кэша.</string>
+    <string name="network_empty">Сервер не вернул шутки. Попробуйте ещё раз.</string>
+    <string name="network_server_error">Сервер временно недоступен. Попробуйте позже.</string>
+    <string name="network_unknown_error">Не удалось получить данные. Проверьте сеть и повторите запрос.</string>
     <string name="loading_jokes">Готовим смешное…</string>
     <string name="empty_catalog_title">Пока не смешно</string>
-    <string name="empty_catalog_message">Можно восстановить копию шуток или вернуться к настройкам.</string>
+    <string name="empty_catalog_message">Загрузите первую порцию шуток, восстановите копию или вернитесь к настройкам.</string>
     <string name="restore_backup">Восстановить копию</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="try_again">Повторить</string>

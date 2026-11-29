@@ -69,7 +69,7 @@ fun ContentFragment(
     ContentScreen(
         state = state,
         onSettings = { onOpenSettings(model.snapshot()) },
-        onRefresh = model::refresh,
+        onRefresh = model::loadNextPage,
         onRestoreBackup = { if (!model.restoreBackup()) onOpenSettings(model.snapshot()) },
         onExit = { confirmExit = true },
         snackbarHost = { SnackbarHost(snackbar) }

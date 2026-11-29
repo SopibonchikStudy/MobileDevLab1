@@ -3,6 +3,8 @@ package com.example.a1lab.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +35,7 @@ import com.example.a1lab.viewmodel.SettingsUiState
 
 enum class SettingsAction { CREATE, RESTORE, DELETE, CLEAR }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -88,7 +90,7 @@ fun SettingsScreen(
                 Text("${stringResource(R.string.font_scale_label)}: ${(state.settings.fontScale * 100).toInt()}%", fontWeight = FontWeight.Bold)
                 Slider(state.settings.fontScale, onFontScale, valueRange = .85f..1.3f, steps = 2)
                 Text(stringResource(R.string.language_label), fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LanguageMode.entries.forEach { language ->
                         FilterChip(
                             selected = state.settings.language == language,

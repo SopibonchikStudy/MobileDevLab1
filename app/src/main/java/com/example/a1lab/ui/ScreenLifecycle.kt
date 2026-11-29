@@ -11,7 +11,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 @Composable
 fun ScreenLifecycleLog(screen: String) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    SideEffect { } // Keeps the screen identity stable across recomposition.
+    SideEffect { }
     DisposableEffect(lifecycle, screen) {
         Log.d("Lab2Lifecycle", "$screen: ON_ENTER_COMPOSITION")
         val observer = LifecycleEventObserver { _, event ->

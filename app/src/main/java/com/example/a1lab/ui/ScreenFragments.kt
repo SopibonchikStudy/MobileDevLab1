@@ -96,6 +96,12 @@ fun SettingsFragment(
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var action by remember { mutableStateOf<SettingsAction?>(null) }
+    LaunchedEffect(model) {
+        model.events.collect { message ->
+            snackbar.showSnackbar(message)
+            onStateChanged(model.snapshot())
+        }
+    }
     PunchlineTheme(state.settings) {
         SettingsScreen(
             state,
@@ -106,6 +112,7 @@ fun SettingsFragment(
             model::theme,
             model::fontScale,
             model::language,
+            model::backupFileName,
             model::saveProfile,
             { action = it },
             { SnackbarHost(snackbar) }
@@ -123,5 +130,4 @@ fun SettingsFragment(
         }
     }
     LaunchedEffect(state) { onStateChanged(model.snapshot()) }
-    LaunchedEffect(model) { model.events.collect { snackbar.showSnackbar(it) } }
 }

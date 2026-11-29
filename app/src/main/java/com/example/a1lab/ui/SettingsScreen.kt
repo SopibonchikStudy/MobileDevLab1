@@ -32,6 +32,7 @@ import com.example.a1lab.R
 import com.example.a1lab.domain.LanguageMode
 import com.example.a1lab.domain.ThemeMode
 import com.example.a1lab.viewmodel.SettingsUiState
+import com.example.a1lab.data.storage.BackupInfo
 
 enum class SettingsAction { CREATE, RESTORE, DELETE, CLEAR }
 
@@ -46,6 +47,7 @@ fun SettingsScreen(
     onTheme: (ThemeMode) -> Unit,
     onFontScale: (Float) -> Unit,
     onLanguage: (LanguageMode) -> Unit,
+    onBackupFileName: (String) -> Unit,
     onSave: () -> Unit,
     onAction: (SettingsAction) -> Unit,
     snackbarHost: @Composable () -> Unit
@@ -107,31 +109,77 @@ fun SettingsScreen(
                         )
                     }
                 }
+                Field(
+                    state.settings.backupFileName,
+                    onBackupFileName,
+                    stringResource(R.string.backup_file_name_label)
+                )
             }
             SettingsCard {
                 Text(stringResource(R.string.data_section), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                if (state.backup.isNullOrEmpty()) {
+                BackupDetails(state.backupSnapshot.external, true)
+                BackupDetails(state.backupSnapshot.internal, false)
+                if (state.backupSnapshot.external == null && state.backupSnapshot.internal == null) {
                     Text(stringResource(R.string.backup_missing), fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.backup_missing_hint), style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text(stringResource(R.string.backup_available), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text("Копия текущей сессии", style = MaterialTheme.typography.bodySmall)
                 }
-                Button(onClick = { onAction(SettingsAction.CREATE) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.create_backup))
+                Text(stringResource(R.string.backup_missing_hint), style = MaterialTheme.typography.bodySmall)
+                Button(
+                    onClick = { onAction(SettingsAction.CREATE) },
+                    enabled = !state.isDataOperationRunning,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (state.isDataOperationRunning) stringResource(R.string.data_operation_running) else stringResource(R.string.create_backup))
                 }
-                OutlinedButton(onClick = { onAction(SettingsAction.RESTORE) }, enabled = !state.backup.isNullOrEmpty(), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { onAction(SettingsAction.RESTORE) },
+                    enabled = !state.isDataOperationRunning &&
+                        (state.backupSnapshot.internal != null || state.backupSnapshot.external != null),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(stringResource(R.string.restore_backup))
                 }
-                OutlinedButton(onClick = { onAction(SettingsAction.DELETE) }, enabled = !state.backup.isNullOrEmpty(), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { onAction(SettingsAction.DELETE) },
+                    enabled = !state.isDataOperationRunning && state.backupSnapshot.external != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(stringResource(R.string.delete_backup))
                 }
-                OutlinedButton(onClick = { onAction(SettingsAction.CLEAR) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { onAction(SettingsAction.CLEAR) }, enabled = !state.isDataOperationRunning, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.clear_cache))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BackupDetails(info: BackupInfo?, external: Boolean) {
+    if (info == null) {
+        Text(
+            if (external) stringResource(R.string.external_backup_missing) else stringResource(R.string.internal_backup_missing),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
+    Text(
+        if (external) stringResource(R.string.external_backup_available) else stringResource(R.string.internal_backup_available),
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Text(info.fileName, style = MaterialTheme.typography.bodyLarge)
+    Text(info.location, style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.backup_details, info.jokeCount, formatBytes(info.sizeBytes)), style = MaterialTheme.typography.bodySmall)
+    Text(
+        stringResource(R.string.backup_created, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(info.createdAtMillis))),
+        style = MaterialTheme.typography.bodySmall
+    )
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
+    bytes >= 1024 -> "%.1f KB".format(bytes / 1024.0)
+    else -> "$bytes B"
 }
 
 @Composable

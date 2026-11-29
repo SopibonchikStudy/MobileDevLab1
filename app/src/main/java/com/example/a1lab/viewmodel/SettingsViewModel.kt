@@ -1,6 +1,12 @@
 package com.example.a1lab.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.a1lab.data.storage.BackupInfo
+import com.example.a1lab.data.storage.BackupPermissionGate
+import com.example.a1lab.data.storage.BackupSnapshot
+import com.example.a1lab.data.storage.JokeBackupRepository
+import com.example.a1lab.data.storage.SettingsRepository
 import com.example.a1lab.domain.AppSettings
 import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.LanguageMode
@@ -14,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val profile: UserProfile,
@@ -23,33 +30,55 @@ data class SettingsUiState(
     val nameError: String? = null,
     val ageError: String? = null,
     val settings: AppSettings,
-    val backup: List<JokeCard>? = null
+    val backup: List<JokeCard>? = null,
+    val backupSnapshot: BackupSnapshot = BackupSnapshot(),
+    val isDataOperationRunning: Boolean = false
 )
 
-class SettingsViewModel(initial: PunchlineState) : ViewModel() {
+class SettingsViewModel(
+    initial: PunchlineState,
+    private val settingsRepository: SettingsRepository,
+    private val backupRepository: JokeBackupRepository,
+    private val backupPermissionGate: BackupPermissionGate = BackupPermissionGate { it() }
+) : ViewModel() {
     private var snapshot = initial
     private val mutable = MutableStateFlow(initial.toUiState())
     val state: StateFlow<SettingsUiState> = mutable.asStateFlow()
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
 
+    init {
+        loadPersistentSettings(initial)
+    }
+
     fun name(value: String) = update { copy(name = value, nameError = null) }
     fun age(value: String) = update { copy(age = value, ageError = null) }
     fun avatar(value: String) = update { copy(avatar = value) }
 
     fun theme(value: ThemeMode) {
-        snapshot = snapshot.copy(settings = snapshot.settings.copy(themeMode = value))
-        update { copy(settings = snapshot.settings) }
+        updateSettings(snapshot.settings.copy(themeMode = value))
+        viewModelScope.launch { settingsRepository.saveTheme(value) }
     }
 
     fun fontScale(value: Float) {
-        snapshot = snapshot.copy(settings = snapshot.settings.copy(fontScale = value.coerceIn(.85f, 1.3f)))
-        update { copy(settings = snapshot.settings) }
+        val scale = value.coerceIn(.85f, 1.3f)
+        updateSettings(snapshot.settings.copy(fontScale = scale))
+        viewModelScope.launch { settingsRepository.saveFontScale(scale) }
     }
 
     fun language(value: LanguageMode) {
-        snapshot = snapshot.copy(settings = snapshot.settings.copy(language = value))
-        update { copy(settings = snapshot.settings) }
+        updateSettings(snapshot.settings.copy(language = value))
+        viewModelScope.launch { settingsRepository.saveLanguage(value) }
+    }
+
+    fun backupFileName(value: String) {
+        updateSettings(snapshot.settings.copy(backupFileName = value))
+        viewModelScope.launch {
+            settingsRepository.saveBackupFileName(value.trim())
+            mutable.value = mutable.value.copy(
+                backupSnapshot = backupRepository.inspect(value.trim())
+            )
+        }
     }
 
     fun saveProfile() {
@@ -71,26 +100,66 @@ class SettingsViewModel(initial: PunchlineState) : ViewModel() {
             avatar = current.avatar
         )
         snapshot = snapshot.copy(profile = profile)
-        update { copy(profile = profile, name = profile.displayName) }
+        update {
+            copy(
+                profile = profile,
+                name = profile.displayName,
+                settings = settings.copy(backupFileName = snapshot.settings.backupFileName)
+            )
+        }
+        settingsRepository.saveProfile(profile)
         messages.trySend("Профиль сохранён")
     }
 
     fun createBackup() {
-        snapshot = snapshot.copy(backup = snapshot.jokes)
-        update { copy(backup = snapshot.backup) }
-        messages.trySend("Резервная копия создана")
+        backupPermissionGate.request {
+            runFileOperation(
+                success = "Резервная копия сохранена в Downloads/Punchline",
+                failure = "Не удалось создать файл резервной копии"
+            ) {
+                backupRepository.createBackup(snapshot.jokes, snapshot.settings.backupFileName)
+                snapshot = snapshot.copy(backup = snapshot.jokes)
+                update { copy(backup = snapshot.backup) }
+                refreshBackupInfoInternal()
+            }
+        }
     }
 
     fun restoreBackup() {
-        val backup = snapshot.backup ?: return
-        snapshot = snapshot.copy(jokes = backup)
-        messages.trySend("Шутки восстановлены")
+        backupPermissionGate.request {
+            runFileOperation(
+                success = "Файл восстановлен в Downloads/Punchline",
+                failure = "Не удалось восстановить файл резервной копии"
+            ) {
+                val restored = backupRepository.restore(snapshot.settings.backupFileName)
+                if (restored != null) {
+                    snapshot = snapshot.copy(
+                        jokes = restored.jokes.ifEmpty { snapshot.backup.orEmpty() },
+                        backup = restored.jokes.ifEmpty { snapshot.backup }
+                    )
+                    update { copy(backup = snapshot.backup, settings = snapshot.settings) }
+                } else {
+                    val backup = snapshot.backup ?: throw IllegalStateException("Резервная копия не найдена")
+                    snapshot = snapshot.copy(jokes = backup)
+                    update { copy(backup = backup) }
+                }
+                refreshBackupInfoInternal()
+            }
+        }
     }
 
     fun deleteBackup() {
-        snapshot = snapshot.copy(backup = null)
-        update { copy(backup = null) }
-        messages.trySend("Резервная копия удалена")
+        backupPermissionGate.request {
+            runFileOperation(
+                success = "Внешняя копия удалена, внутренняя сохранена",
+                failure = "Не удалось удалить внешний файл"
+            ) {
+                backupRepository.deleteExternalKeepingInternal(snapshot.settings.backupFileName)
+                snapshot = snapshot.copy(backup = snapshot.backup ?: snapshot.jokes)
+                update { copy(backup = snapshot.backup) }
+                refreshBackupInfoInternal()
+            }
+        }
     }
 
     fun clearCatalog() {
@@ -111,5 +180,48 @@ class SettingsViewModel(initial: PunchlineState) : ViewModel() {
 
     private fun update(block: SettingsUiState.() -> SettingsUiState) {
         mutable.value = mutable.value.block()
+    }
+
+    private fun loadPersistentSettings(initial: PunchlineState) {
+        viewModelScope.launch {
+            val stored = settingsRepository.load()
+            val loaded = initial.copy(
+                profile = initial.profile.copy(
+                    displayName = stored.displayName ?: initial.profile.displayName,
+                    age = stored.age ?: initial.profile.age,
+                    avatar = stored.avatar ?: initial.profile.avatar
+                ),
+                settings = stored.appSettings
+            )
+            snapshot = loaded
+            mutable.value = loaded.toUiState().copy(
+                backup = mutable.value.backup,
+                backupSnapshot = mutable.value.backupSnapshot,
+                isDataOperationRunning = mutable.value.isDataOperationRunning
+            )
+            refreshBackupInfoInternal()
+        }
+    }
+
+    private suspend fun refreshBackupInfoInternal() {
+        mutable.value = mutable.value.copy(
+            backupSnapshot = backupRepository.inspect(snapshot.settings.backupFileName)
+        )
+    }
+
+    private fun runFileOperation(success: String, failure: String, block: suspend () -> Unit) {
+        if (mutable.value.isDataOperationRunning) return
+        update { copy(isDataOperationRunning = true) }
+        viewModelScope.launch {
+            runCatching { block() }
+                .onSuccess { messages.trySend(success) }
+                .onFailure { messages.trySend(failure) }
+            update { copy(isDataOperationRunning = false) }
+        }
+    }
+
+    private fun updateSettings(settings: AppSettings) {
+        snapshot = snapshot.copy(settings = settings)
+        update { copy(settings = settings) }
     }
 }

@@ -11,7 +11,8 @@ enum class LanguageMode { SYSTEM, RU, EN }
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val fontScale: Float = 1f,
-    val language: LanguageMode = LanguageMode.SYSTEM
+    val language: LanguageMode = LanguageMode.SYSTEM,
+    val backupFileName: String = "punchline_backup.txt"
 )
 
 @Serializable

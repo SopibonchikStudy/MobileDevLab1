@@ -45,7 +45,8 @@ class ContentViewModel(
             val cached = repository.loadCached()
             if (cached.isNotEmpty()) {
                 snapshot = snapshot.copy(jokes = cached)
-                mutable.value = snapshot.toUiState().copy(isLoading = true)
+                mutable.value = snapshot.toUiState()
+                return@launch
             }
             requestPortion()
         }
@@ -89,6 +90,7 @@ class ContentViewModel(
     }
 
     fun replaceState(updated: PunchlineState) {
+        if (updated == snapshot) return
         snapshot = updated
         mutable.value = updated.toUiState()
     }

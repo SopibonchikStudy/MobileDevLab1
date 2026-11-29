@@ -94,13 +94,14 @@ class MainActivity : LoggedActivity() {
                         }
                         entry<ContentRoute> { route ->
                             val model: ContentViewModel = viewModel(
-                                key = "content-${route.state.hashCode()}",
+                                key = "content-${route.state.profile.login}",
                                 factory = viewModelFactory {
                                     initializer { ContentViewModel(route.state, jokeRepository) }
                                 }
                             )
                             ContentFragment(
                                 model = model,
+                                routeState = route.state,
                                 onOpenSettings = { state -> backStack.add(SettingsRoute(state)) },
                                 onExit = ::finish
                             )

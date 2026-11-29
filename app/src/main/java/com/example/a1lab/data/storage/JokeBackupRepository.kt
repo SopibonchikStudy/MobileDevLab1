@@ -68,10 +68,10 @@ class JokeBackupRepository(private val context: Context) {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "$SUBDIRECTORY/")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, STORAGE_RELATIVE_PATH)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            val uri = resolver.insert(DOWNLOADS_URI, values)
                 ?: throw IOException("MediaStore rejected the backup file")
             try {
                 resolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
@@ -127,16 +127,16 @@ class JokeBackupRepository(private val context: Context) {
     private fun externalUri(fileName: String): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
-        val arguments = arrayOf(fileName, "$SUBDIRECTORY/")
+        val arguments = arrayOf(fileName, STORAGE_RELATIVE_PATH)
         return resolver.query(
-            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            DOWNLOADS_URI,
             arrayOf(MediaStore.MediaColumns._ID),
             selection,
             arguments,
             null
         )?.use { cursor ->
             if (!cursor.moveToFirst()) null else {
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon()
+                DOWNLOADS_URI.buildUpon()
                     .appendPath(cursor.getLong(0).toString())
                     .build()
             }
@@ -164,5 +164,7 @@ class JokeBackupRepository(private val context: Context) {
     private companion object {
         const val INTERNAL_FILE_NAME = "backup.txt"
         const val SUBDIRECTORY = "Punchline"
+        val STORAGE_RELATIVE_PATH = "${Environment.DIRECTORY_DOWNLOADS}/$SUBDIRECTORY/"
+        val DOWNLOADS_URI: Uri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     }
 }

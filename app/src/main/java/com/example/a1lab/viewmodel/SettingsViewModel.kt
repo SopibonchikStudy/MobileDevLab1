@@ -1,5 +1,6 @@
 package com.example.a1lab.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a1lab.data.storage.BackupState
@@ -193,7 +194,10 @@ class SettingsViewModel(
         viewModelScope.launch {
             runCatching { block() }
                 .onSuccess { messages.trySend(success) }
-                .onFailure { messages.trySend(failure) }
+                .onFailure { error ->
+                    Log.e("PunchlineStorage", failure, error)
+                    messages.trySend(failure)
+                }
             update { copy(isDataOperationRunning = false) }
         }
     }

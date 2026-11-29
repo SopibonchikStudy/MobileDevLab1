@@ -59,6 +59,7 @@ fun RegistrationFragment(
 @Composable
 fun ContentFragment(
     model: ContentViewModel,
+    routeState: PunchlineState,
     onOpenSettings: (PunchlineState) -> Unit,
     onExit: () -> Unit
 ) {
@@ -66,6 +67,7 @@ fun ContentFragment(
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var confirmExit by remember { mutableStateOf(false) }
+    LaunchedEffect(routeState) { model.replaceState(routeState) }
     ContentScreen(
         state = state,
         onSettings = { onOpenSettings(model.snapshot()) },
@@ -98,8 +100,8 @@ fun SettingsFragment(
     var action by remember { mutableStateOf<SettingsAction?>(null) }
     LaunchedEffect(model) {
         model.events.collect { message ->
-            snackbar.showSnackbar(message)
             onStateChanged(model.snapshot())
+            snackbar.showSnackbar(message)
         }
     }
     PunchlineTheme(state.settings) {

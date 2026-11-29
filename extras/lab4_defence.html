@@ -465,7 +465,7 @@ PunchlineTheme(persistentSettings) {
       <pre><code><span class="kw">val</span> values = ContentValues().apply {
     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
     put(MediaStore.MediaColumns.MIME_TYPE, <span class="str">"text/plain"</span>)
-    put(MediaStore.MediaColumns.RELATIVE_PATH, <span class="str">"Punchline/"</span>)
+    put(MediaStore.MediaColumns.RELATIVE_PATH, <span class="str">"Download/Punchline/"</span>)
     put(MediaStore.MediaColumns.IS_PENDING, 1)
 }
 
@@ -479,11 +479,11 @@ resolver.openOutputStream(uri, <span class="str">"w"</span>)?.use {
 resolver.update(uri, ContentValues().apply {
     put(MediaStore.MediaColumns.IS_PENDING, 0)
 }, <span class="kw">null</span>, <span class="kw">null</span>)</code></pre>
-      <p><code>RELATIVE_PATH = "Punchline/"</code>, а collection — <code>MediaStore.Downloads</code>, поэтому итоговое расположение <code>Downloads/Punchline/&lt;file&gt;.txt</code>.</p>
+      <p><code>RELATIVE_PATH = "Download/Punchline/"</code> (имя корневой папки в MediaStore), а collection — <code>MediaStore.Downloads</code>, поэтому итоговое расположение <code>Downloads/Punchline/&lt;file&gt;.txt</code>.</p>
       <p><code>IS_PENDING = 1</code> скрывает незавершённую запись от сканеров и других приложений. После успешной записи флаг снимается. Если запись упала, созданный URI удаляется.</p>
       <h3>Почему metadata читается через ContentResolver</h3>
       <p>Начиная с Android 10 файл — запись MediaStore, представленная URI. Чтобы проверить наличие и дату, репозиторий ищет запись по <code>DISPLAY_NAME</code> и <code>RELATIVE_PATH</code>, а затем читает байты через <code>openInputStream</code>. Размер и количество шуток берутся из реально прочитанного файла.</p>
-      <div class="note"><p><b>Уточнение для защиты:</b> <code>MediaStore.Downloads</code> — это API для файлов в коллекции Downloads. <code>RELATIVE_PATH</code> добавляет подкаталог Punchline. Это не private storage приложения и не app-specific cache.</p></div>
+      <div class="note"><p><b>Уточнение для защиты:</b> <code>MediaStore.Downloads</code> — это API для файлов в коллекции Downloads. Полный <code>RELATIVE_PATH</code> включает корневую папку <code>Download</code> и подкаталог <code>Punchline</code>. Это не private storage приложения и не app-specific cache.</p></div>
     </section>
 
     <section id="delete-restore">

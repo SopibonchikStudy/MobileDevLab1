@@ -29,26 +29,11 @@ data class StoredSettings(
     val avatar: String? = null
 )
 
-fun interface BackupFileNameProvider {
-    fun read(): String
-}
-
-fun interface BackupPermissionGate {
-    fun request(callback: () -> Unit)
-}
-
 /**
  * Профиль хранится в SharedPreferences, а параметры оформления — в Preferences DataStore.
  * Запись DataStore выполняется корутинами, поэтому методы изменения объявлены suspend.
  */
-class SettingsRepository(
-    context: Context,
-    private val backupFileName: BackupFileNameProvider = BackupFileNameProvider {
-        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_BACKUP_FILE_NAME, null)
-            ?: AppSettings().backupFileName
-    }
-) {
+class SettingsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
@@ -73,11 +58,11 @@ class SettingsRepository(
                 language = values[KEY_LANGUAGE]?.let { name ->
                     runCatching { LanguageMode.valueOf(name) }.getOrNull()
                 } ?: LanguageMode.SYSTEM,
-                backupFileName = backupFileName.read().ifBlank { AppSettings().backupFileName }
+                backupFileName = preferences.getString(KEY_BACKUP_FILE_NAME, null)
+                    ?.ifBlank { AppSettings().backupFileName }
+                    ?: AppSettings().backupFileName
             )
         }
-
-    suspend fun current(): AppSettings = loadAppSettings().first()
 
     suspend fun saveTheme(value: ThemeMode) {
         appContext.punchlineDataStore.edit { it[KEY_THEME] = value.ordinal }

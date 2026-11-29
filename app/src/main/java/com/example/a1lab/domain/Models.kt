@@ -51,8 +51,7 @@ data class RegisteredAccount(
 data class PunchlineState(
     val profile: UserProfile,
     val settings: AppSettings,
-    val jokes: List<JokeCard>,
-    val backup: List<JokeCard>? = null
+    val jokes: List<JokeCard>
 )
 
 @Serializable

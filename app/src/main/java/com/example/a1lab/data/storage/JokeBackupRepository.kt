@@ -17,200 +17,152 @@ data class BackupInfo(
     val location: String,
     val sizeBytes: Long,
     val createdAtMillis: Long,
-    val jokeCount: Int,
-    val isInternal: Boolean
+    val jokeCount: Int
 )
 
-data class BackupSnapshot(
+data class BackupState(
     val external: BackupInfo? = null,
     val internal: BackupInfo? = null
 )
 
-data class RestoredBackup(
-    val info: BackupInfo,
-    val jokes: List<JokeCard>
-)
-
 /**
- * Внешняя копия записывается в общедоступный Downloads/Punchline, а страховочная —
- * во внутренний filesDir приложения. Текстовый файл содержит заголовок и JSON-полезную нагрузку.
+ * Аналог LocalFilesStore из примера: внешний файл в Downloads/Punchline
+ * и внутренняя копия в filesDir, которую создаём перед удалением внешнего файла.
  */
 class JokeBackupRepository(private val context: Context) {
-    private val appContext = context.applicationContext
-    private val resolver = appContext.contentResolver
-    private val internalFile = File(appContext.filesDir, INTERNAL_FILE_NAME)
+    private val resolver = context.applicationContext.contentResolver
+    private val internalFile = File(context.applicationContext.filesDir, INTERNAL_FILE_NAME)
 
-    suspend fun inspect(requestedName: String): BackupSnapshot = withContext(Dispatchers.IO) {
-        BackupSnapshot(
-            external = externalInfo(normalizeFileName(requestedName)),
-            internal = internalInfo()
-        )
+    suspend fun inspect(requestedName: String): BackupState = withContext(Dispatchers.IO) {
+        val name = normalize(requestedName)
+        BackupState(externalInfo(name), internalInfo())
     }
 
-    suspend fun createBackup(jokes: List<JokeCard>, requestedName: String): BackupInfo = withContext(Dispatchers.IO) {
-        val fileName = normalizeFileName(requestedName)
-        val bytes = JokeBackupCodec.encode(jokes).toByteArray(Charsets.UTF_8)
-        // The first external copy also becomes the fallback if the user later deletes it.
-        writeInternal(bytes)
-        val info = writeExternal(fileName, bytes)
-        info
-    }
-
-    /**
-     * Перед удалением внешнего файла его байты сохраняются во внутреннем хранилище.
-     * Возвращаемая информация всегда указывает на внутреннюю копию для восстановления.
-     */
-    suspend fun deleteExternalKeepingInternal(requestedName: String): BackupInfo? = withContext(Dispatchers.IO) {
-        val fileName = normalizeFileName(requestedName)
-        val externalBytes = readExternal(fileName)
-        if (externalBytes != null) {
-            writeInternal(externalBytes)
-            deleteExternal(fileName)
+    suspend fun createBackup(jokes: List<JokeCard>, requestedName: String): BackupInfo =
+        withContext(Dispatchers.IO) {
+            val name = normalize(requestedName)
+            writeExternal(name, JokeBackupCodec.encode(jokes).toByteArray())
+            externalInfo(name) ?: throw IOException("Backup file was not created")
         }
-        internalInfo()
+
+    suspend fun deleteExternalKeepingInternal(requestedName: String) = withContext(Dispatchers.IO) {
+        val name = normalize(requestedName)
+        readExternal(name)?.let { bytes ->
+            internalFile.writeBytes(bytes)
+            deleteExternal(name)
+        }
     }
 
-    suspend fun restore(requestedName: String): RestoredBackup? = withContext(Dispatchers.IO) {
-        val fileName = normalizeFileName(requestedName)
+    suspend fun restore(requestedName: String): List<JokeCard>? = withContext(Dispatchers.IO) {
+        val name = normalize(requestedName)
         val internalBytes = internalFile.takeIf(File::exists)?.readBytes()
-        if (internalBytes != null) {
-            val external = writeExternal(fileName, internalBytes)
-            val jokes = runCatching { decode(internalBytes) }.getOrDefault(emptyList())
-            return@withContext RestoredBackup(external, jokes)
-        }
-
-        val externalBytes = readExternal(fileName) ?: return@withContext null
-        val external = externalInfo(fileName) ?: return@withContext null
-        RestoredBackup(external, runCatching { decode(externalBytes) }.getOrDefault(emptyList()))
+        val bytes = internalBytes ?: readExternal(name) ?: return@withContext null
+        writeExternal(name, bytes)
+        if (internalBytes != null) internalFile.delete()
+        JokeBackupCodec.decode(bytes)
     }
 
-    private fun decode(bytes: ByteArray): List<JokeCard> = JokeBackupCodec.decode(bytes)
-
-    private fun normalizeFileName(requestedName: String): String {
-        return JokeBackupCodec.normalizeFileName(requestedName)
-    }
-
-    private fun writeExternal(fileName: String, bytes: ByteArray): BackupInfo {
+    private fun writeExternal(fileName: String, bytes: ByteArray) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            writeWithMediaStore(fileName, bytes)
+            externalUri(fileName)?.let { resolver.delete(it, null, null) }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$SUBDIRECTORY/")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("MediaStore rejected the backup file")
+            try {
+                resolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
+                    ?: throw IOException("Cannot open backup stream")
+                resolver.update(uri, ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }, null, null)
+            } catch (error: Exception) {
+                resolver.delete(uri, null, null)
+                throw error
+            }
         } else {
-            @Suppress("DEPRECATION")
-            val directory = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), SUBDIRECTORY)
-            if (!directory.exists() && !directory.mkdirs()) throw IOException("Cannot create ${directory.absolutePath}")
-            File(directory, fileName).writeBytes(bytes)
-        }
-        return externalInfo(fileName) ?: throw IOException("Backup file was not created")
-    }
-
-    private fun writeWithMediaStore(fileName: String, bytes: ByteArray) {
-        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val existing = findMedia(fileName)
-        if (existing != null) resolver.delete(existing, null, null)
-
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "$SUBDIRECTORY/")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore rejected the backup file")
-        try {
-            resolver.openOutputStream(uri, "w")?.use { it.write(bytes) } ?: throw IOException("Cannot open backup stream")
-            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-        } catch (error: Exception) {
-            resolver.delete(uri, null, null)
-            throw error
+            externalFile(fileName).apply {
+                parentFile?.mkdirs()
+                writeBytes(bytes)
+            }
         }
     }
 
-    private fun readExternal(fileName: String): ByteArray? {
+    private fun readExternal(fileName: String): ByteArray? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val uri = findMedia(fileName) ?: return null
-            return resolver.openInputStream(uri)?.use { it.readBytes() }
+            externalUri(fileName)?.let { uri -> resolver.openInputStream(uri)?.use { it.readBytes() } }
+        } else {
+            externalFile(fileName).takeIf(File::exists)?.readBytes()
         }
-        @Suppress("DEPRECATION")
-        val file = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), SUBDIRECTORY), fileName)
-        return if (file.exists()) file.readBytes() else null
-    }
 
     private fun deleteExternal(fileName: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            findMedia(fileName)?.let { resolver.delete(it, null, null) }
+            externalUri(fileName)?.let { resolver.delete(it, null, null) }
         } else {
-            @Suppress("DEPRECATION")
-            File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), SUBDIRECTORY), fileName).delete()
+            externalFile(fileName).delete()
         }
     }
 
     private fun externalInfo(fileName: String): BackupInfo? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
-            val arguments = arrayOf(fileName, "$SUBDIRECTORY/")
-            val projection = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED)
-            resolver.query(collection, projection, selection, arguments, null)?.use { cursor ->
-                if (!cursor.moveToFirst()) return null
-                val size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE))
-                val modified = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED))
-                val bytes = readExternal(fileName) ?: return null
-                val count = runCatching { decode(bytes) }.getOrDefault(emptyList()).size
-                return BackupInfo(
-                    fileName = fileName,
-                    location = "Downloads/$SUBDIRECTORY/$fileName",
-                    sizeBytes = size,
-                    createdAtMillis = modified * 1000,
-                    jokeCount = count,
-                    isInternal = false
-                )
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            val file = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), SUBDIRECTORY), fileName)
-            if (file.exists()) return fileInfo(file, internal = false)
+            val uri = externalUri(fileName) ?: return null
+            val bytes = readExternal(fileName) ?: return null
+            val modified = resolver.query(
+                uri,
+                arrayOf(MediaStore.MediaColumns.DATE_MODIFIED),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) * 1000 else System.currentTimeMillis()
+            } ?: System.currentTimeMillis()
+            return info(fileName, "Downloads/$SUBDIRECTORY/$fileName", bytes, modified)
         }
-        return null
+        return externalFile(fileName).takeIf(File::exists)?.let(::fileInfo)
     }
 
-    private fun findMedia(fileName: String): Uri? {
+    private fun externalUri(fileName: String): Uri? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val selection = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
         val arguments = arrayOf(fileName, "$SUBDIRECTORY/")
-        resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID), selection, arguments, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                return collection.buildUpon()
-                    .appendPath(cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)).toString())
+        return resolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.MediaColumns._ID),
+            selection,
+            arguments,
+            null
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) null else {
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI.buildUpon()
+                    .appendPath(cursor.getLong(0).toString())
                     .build()
             }
         }
-        return null
     }
 
-    private fun writeInternal(bytes: ByteArray) {
-        internalFile.parentFile?.mkdirs()
-        internalFile.writeBytes(bytes)
+    private fun externalFile(fileName: String): File {
+        @Suppress("DEPRECATION")
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        return File(File(downloads, SUBDIRECTORY), fileName)
     }
 
-    private fun internalInfo(): BackupInfo? {
-        if (!internalFile.exists()) return null
-        return fileInfo(internalFile, internal = true)
+    private fun internalInfo(): BackupInfo? = internalFile.takeIf(File::exists)?.let(::fileInfo)
+
+    private fun fileInfo(file: File): BackupInfo =
+        info(file.name, "files/${file.name}", file.readBytes(), file.lastModified())
+
+    private fun info(fileName: String, location: String, bytes: ByteArray, modified: Long): BackupInfo {
+        val count = runCatching { JokeBackupCodec.decode(bytes).size }.getOrDefault(0)
+        return BackupInfo(fileName, location, bytes.size.toLong(), modified, count)
     }
 
-    private fun fileInfo(file: File, internal: Boolean): BackupInfo {
-        val count = runCatching { decode(file.readBytes()) }.getOrDefault(emptyList()).size
-        return BackupInfo(
-            fileName = file.name,
-            location = if (internal) "files/${file.name}" else "Downloads/$SUBDIRECTORY/${file.name}",
-            sizeBytes = file.length(),
-            createdAtMillis = file.lastModified(),
-            jokeCount = count,
-            isInternal = internal
-        )
-    }
+    private fun normalize(requestedName: String) = JokeBackupCodec.normalizeFileName(requestedName)
 
-    companion object {
-        const val DEFAULT_FILE_NAME = JokeBackupCodec.DEFAULT_FILE_NAME
-        private const val INTERNAL_FILE_NAME = "punchline_restore_backup.txt"
-        private const val SUBDIRECTORY = "Punchline"
+    private companion object {
+        const val INTERNAL_FILE_NAME = "backup.txt"
+        const val SUBDIRECTORY = "Punchline"
     }
 }

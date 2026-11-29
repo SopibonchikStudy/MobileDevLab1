@@ -2,13 +2,10 @@ package com.example.a1lab.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.a1lab.data.storage.BackupInfo
-import com.example.a1lab.data.storage.BackupPermissionGate
-import com.example.a1lab.data.storage.BackupSnapshot
+import com.example.a1lab.data.storage.BackupState
 import com.example.a1lab.data.storage.JokeBackupRepository
 import com.example.a1lab.data.storage.SettingsRepository
 import com.example.a1lab.domain.AppSettings
-import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.LanguageMode
 import com.example.a1lab.domain.PunchlineState
 import com.example.a1lab.domain.ThemeMode
@@ -30,8 +27,7 @@ data class SettingsUiState(
     val nameError: String? = null,
     val ageError: String? = null,
     val settings: AppSettings,
-    val backup: List<JokeCard>? = null,
-    val backupSnapshot: BackupSnapshot = BackupSnapshot(),
+    val backup: BackupState = BackupState(),
     val isDataOperationRunning: Boolean = false
 )
 
@@ -39,7 +35,7 @@ class SettingsViewModel(
     initial: PunchlineState,
     private val settingsRepository: SettingsRepository,
     private val backupRepository: JokeBackupRepository,
-    private val backupPermissionGate: BackupPermissionGate = BackupPermissionGate { it() }
+    private val requestFileAccess: (() -> Unit) -> Unit = { it() }
 ) : ViewModel() {
     private var snapshot = initial
     private val mutable = MutableStateFlow(initial.toUiState())
@@ -72,12 +68,10 @@ class SettingsViewModel(
     }
 
     fun backupFileName(value: String) {
-        updateSettings(snapshot.settings.copy(backupFileName = value))
+        updateSettings(snapshot.settings.copy(backupFileName = value.trim()))
         viewModelScope.launch {
             settingsRepository.saveBackupFileName(value.trim())
-            mutable.value = mutable.value.copy(
-                backupSnapshot = backupRepository.inspect(value.trim())
-            )
+            mutable.value = mutable.value.copy(backup = backupRepository.inspect(value.trim()))
         }
     }
 
@@ -112,51 +106,39 @@ class SettingsViewModel(
     }
 
     fun createBackup() {
-        backupPermissionGate.request {
+        requestFileAccess {
             runFileOperation(
                 success = "Резервная копия сохранена в Downloads/Punchline",
                 failure = "Не удалось создать файл резервной копии"
             ) {
                 backupRepository.createBackup(snapshot.jokes, snapshot.settings.backupFileName)
-                snapshot = snapshot.copy(backup = snapshot.jokes)
-                update { copy(backup = snapshot.backup) }
                 refreshBackupInfoInternal()
             }
         }
     }
 
     fun restoreBackup() {
-        backupPermissionGate.request {
+        requestFileAccess {
             runFileOperation(
                 success = "Файл восстановлен в Downloads/Punchline",
                 failure = "Не удалось восстановить файл резервной копии"
             ) {
                 val restored = backupRepository.restore(snapshot.settings.backupFileName)
-                if (restored != null) {
-                    snapshot = snapshot.copy(
-                        jokes = restored.jokes.ifEmpty { snapshot.backup.orEmpty() },
-                        backup = restored.jokes.ifEmpty { snapshot.backup }
-                    )
-                    update { copy(backup = snapshot.backup, settings = snapshot.settings) }
-                } else {
-                    val backup = snapshot.backup ?: throw IllegalStateException("Резервная копия не найдена")
-                    snapshot = snapshot.copy(jokes = backup)
-                    update { copy(backup = backup) }
-                }
+                    ?: throw IllegalStateException("Резервная копия не найдена")
+                snapshot = snapshot.copy(jokes = restored)
+                update { copy(settings = snapshot.settings) }
                 refreshBackupInfoInternal()
             }
         }
     }
 
     fun deleteBackup() {
-        backupPermissionGate.request {
+        requestFileAccess {
             runFileOperation(
                 success = "Внешняя копия удалена, внутренняя сохранена",
                 failure = "Не удалось удалить внешний файл"
             ) {
                 backupRepository.deleteExternalKeepingInternal(snapshot.settings.backupFileName)
-                snapshot = snapshot.copy(backup = snapshot.backup ?: snapshot.jokes)
-                update { copy(backup = snapshot.backup) }
                 refreshBackupInfoInternal()
             }
         }
@@ -175,7 +157,7 @@ class SettingsViewModel(
         age = profile.age?.toString().orEmpty(),
         avatar = profile.avatar,
         settings = settings,
-        backup = backup
+        backup = BackupState()
     )
 
     private fun update(block: SettingsUiState.() -> SettingsUiState) {
@@ -194,18 +176,14 @@ class SettingsViewModel(
                 settings = stored.appSettings
             )
             snapshot = loaded
-            mutable.value = loaded.toUiState().copy(
-                backup = mutable.value.backup,
-                backupSnapshot = mutable.value.backupSnapshot,
-                isDataOperationRunning = mutable.value.isDataOperationRunning
-            )
+            mutable.value = loaded.toUiState()
             refreshBackupInfoInternal()
         }
     }
 
     private suspend fun refreshBackupInfoInternal() {
         mutable.value = mutable.value.copy(
-            backupSnapshot = backupRepository.inspect(snapshot.settings.backupFileName)
+            backup = backupRepository.inspect(snapshot.settings.backupFileName)
         )
     }
 

@@ -88,14 +88,6 @@ class ContentViewModel(
         }
     }
 
-    fun restoreBackup(): Boolean {
-        val restored = snapshot.backup ?: return false
-        snapshot = snapshot.copy(jokes = restored)
-        mutable.value = snapshot.toUiState().copy(error = null, isOffline = false)
-        messages.trySend("Шутки восстановлены")
-        return true
-    }
-
     fun replaceState(updated: PunchlineState) {
         snapshot = updated
         mutable.value = updated.toUiState()

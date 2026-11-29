@@ -3,15 +3,11 @@ package com.example.a1lab
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -23,7 +19,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.a1lab.data.RemoteJokeRepository
 import com.example.a1lab.data.storage.JokeBackupRepository
 import com.example.a1lab.data.storage.SettingsRepository
-import com.example.a1lab.data.storage.BackupPermissionGate
 import com.example.a1lab.domain.RegisteredAccount
 import com.example.a1lab.logging.LoggedActivity
 import com.example.a1lab.navigation.ContentRoute
@@ -43,39 +38,21 @@ import com.example.a1lab.viewmodel.SettingsViewModel
 import com.example.a1lab.viewmodel.StartViewModel
 
 class MainActivity : LoggedActivity() {
+    private var pendingFileAction: (() -> Unit)? = null
+    private val storagePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) pendingFileAction?.invoke()
+        pendingFileAction = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val jokeRepository = RemoteJokeRepository(applicationContext)
         val settingsRepository = SettingsRepository(applicationContext)
         val backupRepository = JokeBackupRepository(applicationContext)
-        val hasLegacyStoragePermission = Build.VERSION.SDK_INT > Build.VERSION_CODES.P ||
-            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
         setContent {
-            val permissionGranted = remember { mutableStateOf(hasLegacyStoragePermission) }
-            val pendingPermissionAction = remember { mutableStateOf<(() -> Unit)?>(null) }
-            val permissionLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.RequestPermission()
-            ) { granted -> permissionGranted.value = granted }
-            val backupPermissionGate = remember {
-                BackupPermissionGate { callback ->
-                    if (Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.P &&
-                        checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                    ) {
-                        pendingPermissionAction.value = callback
-                        permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else {
-                        callback()
-                    }
-                }
-            }
-            LaunchedEffect(permissionGranted.value) {
-                if (permissionGranted.value) {
-                    pendingPermissionAction.value?.invoke()
-                    pendingPermissionAction.value = null
-                }
-            }
             val persistentSettings by settingsRepository.loadAppSettings()
                 .collectAsStateWithLifecycle(initialValue = com.example.a1lab.domain.AppSettings())
             val backStack = rememberNavBackStack(StartRoute())
@@ -130,14 +107,14 @@ class MainActivity : LoggedActivity() {
                         }
                         entry<SettingsRoute> { route ->
                             val model: SettingsViewModel = viewModel(
-                                key = "settings-${route.state.hashCode()}",
+                                key = "settings-${route.hashCode()}",
                                 factory = viewModelFactory {
                                     initializer {
                                         SettingsViewModel(
                                             route.state,
                                             settingsRepository,
                                             backupRepository,
-                                            backupPermissionGate
+                                            ::runWithStoragePermission
                                         )
                                     }
                                 }
@@ -154,6 +131,18 @@ class MainActivity : LoggedActivity() {
         }
     }
 
+    private fun runWithStoragePermission(action: () -> Unit) {
+        val needsPermission = Build.VERSION.SDK_INT in Build.VERSION_CODES.M..Build.VERSION_CODES.P &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingFileAction = action
+            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            action()
+        }
+    }
+
     private fun returnToStart(
         backStack: MutableList<NavKey>,
         route: RegistrationRoute,
@@ -164,7 +153,10 @@ class MainActivity : LoggedActivity() {
         while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
     }
 
-    private fun updateContent(backStack: MutableList<NavKey>, state: com.example.a1lab.domain.PunchlineState) {
+    private fun updateContent(
+        backStack: MutableList<NavKey>,
+        state: com.example.a1lab.domain.PunchlineState
+    ) {
         val index = backStack.indexOfLast { it is ContentRoute }
         if (index >= 0) backStack[index] = ContentRoute(state)
     }

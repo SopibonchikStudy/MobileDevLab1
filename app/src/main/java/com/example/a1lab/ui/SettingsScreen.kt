@@ -117,9 +117,9 @@ fun SettingsScreen(
             }
             SettingsCard {
                 Text(stringResource(R.string.data_section), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                BackupDetails(state.backupSnapshot.external, true)
-                BackupDetails(state.backupSnapshot.internal, false)
-                if (state.backupSnapshot.external == null && state.backupSnapshot.internal == null) {
+                BackupDetails(state.backup.external, true)
+                BackupDetails(state.backup.internal, false)
+                if (state.backup.external == null && state.backup.internal == null) {
                     Text(stringResource(R.string.backup_missing), fontWeight = FontWeight.Bold)
                 }
                 Text(stringResource(R.string.backup_missing_hint), style = MaterialTheme.typography.bodySmall)
@@ -133,14 +133,14 @@ fun SettingsScreen(
                 OutlinedButton(
                     onClick = { onAction(SettingsAction.RESTORE) },
                     enabled = !state.isDataOperationRunning &&
-                        (state.backupSnapshot.internal != null || state.backupSnapshot.external != null),
+                        (state.backup.internal != null || state.backup.external != null),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.restore_backup))
                 }
                 OutlinedButton(
                     onClick = { onAction(SettingsAction.DELETE) },
-                    enabled = !state.isDataOperationRunning && state.backupSnapshot.external != null,
+                    enabled = !state.isDataOperationRunning && state.backup.external != null,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.delete_backup))

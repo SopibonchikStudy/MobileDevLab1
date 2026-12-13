@@ -28,7 +28,7 @@ interface JokeRepository {
     val jokes: Flow<List<JokeCard>>
 
     suspend fun getAll(): List<JokeCard>
-    suspend fun fetchPortion(amount: Int): JokeLoadResult
+    suspend fun fetchPortion(amount: Int, pageIndex: Int): JokeLoadResult
     suspend fun replaceAll(jokes: List<JokeCard>)
     suspend fun clearAll()
 }
@@ -40,15 +40,22 @@ class RemoteJokeRepository(
 ) : JokeRepository {
     private val appContext = context.applicationContext
 
+    init {
+        appContext.deleteSharedPreferences(LEGACY_CACHE_PREFERENCES)
+    }
+
     override val jokes: Flow<List<JokeCard>> = room.observeAll()
 
     override suspend fun getAll(): List<JokeCard> = withContext(Dispatchers.IO) { room.getAll() }
 
-    override suspend fun fetchPortion(amount: Int): JokeLoadResult = withContext(Dispatchers.IO) {
+    override suspend fun fetchPortion(amount: Int, pageIndex: Int): JokeLoadResult = withContext(Dispatchers.IO) {
         if (!isOnline()) return@withContext cachedFailure(JokeLoadError.NO_INTERNET)
 
         try {
-            val response = api.getJokes(amount.coerceIn(1, MAX_PORTION_SIZE))
+            val portionSize = amount.coerceIn(1, MAX_PORTION_SIZE)
+            val startId = pageIndex.coerceAtLeast(0) * portionSize
+            val idRange = "$startId-${startId + portionSize - 1}"
+            val response = api.getJokes(portionSize, idRange)
             if (!response.isSuccessful) return@withContext cachedFailure(JokeLoadError.SERVER, response)
 
             val body = response.body() ?: return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
@@ -99,6 +106,7 @@ class RemoteJokeRepository(
 
     private companion object {
         const val MAX_PORTION_SIZE = 10
+        const val LEGACY_CACHE_PREFERENCES = "joke_api_cache"
     }
 }
 

@@ -38,8 +38,6 @@
     <string name="restore_backup">Восстановить копию</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="try_again">Повторить</string>
-    <string name="punchline_label">ПАНЧЛАЙН</string>
-    <string name="safe_badge">Safe mode</string>
     <string name="words_format">%1$d слов</string>
     <string name="category_programming">Программирование</string>
     <string name="category_misc">Разное</string>

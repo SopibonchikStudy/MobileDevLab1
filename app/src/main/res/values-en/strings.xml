@@ -38,8 +38,6 @@
     <string name="restore_backup">Restore backup</string>
     <string name="open_settings">Open settings</string>
     <string name="try_again">Try again</string>
-    <string name="punchline_label">PUNCHLINE</string>
-    <string name="safe_badge">Safe mode</string>
     <string name="words_format">%1$d words</string>
     <string name="category_programming">Programming</string>
     <string name="category_misc">Miscellaneous</string>

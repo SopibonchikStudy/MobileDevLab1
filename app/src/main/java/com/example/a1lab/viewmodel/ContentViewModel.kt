@@ -34,6 +34,7 @@ class ContentViewModel(
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
     private var initialRoomCheckCompleted = false
+    private var lastRequestedPage = -1
 
     init {
         observeDatabase()
@@ -47,7 +48,7 @@ class ContentViewModel(
                 mutable.value = mutable.value.copy(jokes = jokes)
                 if (!initialRoomCheckCompleted) {
                     initialRoomCheckCompleted = true
-                    if (jokes.isEmpty()) requestPortion("Загружена первая порция шуток")
+                    if (jokes.isEmpty()) requestPortion(0, "Загружена первая порция шуток")
                     else mutable.value = mutable.value.copy(isLoading = false)
                 }
             }
@@ -57,19 +58,28 @@ class ContentViewModel(
     fun refresh() {
         if (mutable.value.isLoading) return
         mutable.value = mutable.value.copy(isLoading = true, error = null)
-        viewModelScope.launch { requestPortion("Список обновлён из сети") }
+        viewModelScope.launch {
+            requestPortion(lastRequestedPage.coerceAtLeast(0), "Список обновлён из сети")
+        }
     }
 
     fun loadNextPage() {
         if (mutable.value.isLoading) return
         mutable.value = mutable.value.copy(isLoading = true, error = null)
-        viewModelScope.launch { requestPortion("Загружена новая порция шуток") }
+        viewModelScope.launch {
+            val nextPage = maxOf(
+                lastRequestedPage + 1,
+                mutable.value.jokes.maxOfOrNull { it.id / PAGE_SIZE + 1 } ?: 0
+            )
+            requestPortion(nextPage, "Загружена новая порция шуток")
+        }
     }
 
-    private suspend fun requestPortion(successMessage: String) {
-        val result = repository.fetchPortion(PAGE_SIZE)
+    private suspend fun requestPortion(pageIndex: Int, successMessage: String) {
+        val result = repository.fetchPortion(PAGE_SIZE, pageIndex)
 
         if (result.jokes.isNotEmpty() && result.error == null) {
+            lastRequestedPage = pageIndex
             mutable.value = mutable.value.copy(isLoading = false, isOffline = false, error = null)
             messages.trySend(successMessage)
         } else if (result.usedCache) {

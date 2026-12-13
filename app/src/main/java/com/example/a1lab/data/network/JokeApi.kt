@@ -7,7 +7,10 @@ import retrofit2.http.Query
 
 interface JokeApi {
     @GET("joke/Programming")
-    suspend fun getJokes(@Query("amount") amount: Int): Response<JokeApiResponse>
+    suspend fun getJokes(
+        @Query("amount") amount: Int,
+        @Query("idRange") idRange: String
+    ): Response<JokeApiResponse>
 }
 
 data class JokeApiResponse(

@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punchline — защита лабораторной №5</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f4ee;
+      --surface: #fffdf8;
+      --ink: #18352d;
+      --muted: #5e716a;
+      --line: #d8e2dc;
+      --accent: #28624f;
+      --accent-soft: #e3efe9;
+      --warm: #f5e5c8;
+      --code: #102720;
+      --code-ink: #f2f7f4;
+      --warn: #9b6728;
+      --danger: #923c33;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    a { color: var(--accent); }
+    code {
+      padding: .12em .35em;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: .9em;
+    }
+    pre {
+      position: relative;
+      margin: 14px 0 24px;
+      padding: 17px 19px;
+      overflow-x: auto;
+      border-radius: 10px;
+      background: var(--code);
+      color: var(--code-ink);
+      font: 13.5px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+    .comment { color: #91b4a6; }
+    .kw { color: #f3c779; }
+    .str { color: #bfe3b0; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 275px minmax(0, 1fr);
+      max-width: 1380px;
+      min-height: 100vh;
+      margin: 0 auto;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 30px 22px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    nav strong { display: block; margin-bottom: 16px; font-size: 18px; }
+    nav a {
+      display: block;
+      margin: 4px 0;
+      padding: 7px 9px;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+    }
+    nav a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    main { min-width: 0; padding: 50px clamp(24px, 5vw, 72px) 90px; }
+    header { max-width: 950px; margin-bottom: 46px; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.18; }
+    h1 { margin: 0 0 16px; font-size: clamp(34px, 5vw, 58px); letter-spacing: -.035em; }
+    h2 {
+      margin: 66px 0 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: clamp(25px, 3vw, 36px);
+      letter-spacing: -.02em;
+    }
+    h3 { margin: 30px 0 8px; font-size: 21px; }
+    h4 { margin: 20px 0 6px; font-size: 17px; }
+    p { margin: 10px 0 15px; }
+    ul, ol { padding-left: 23px; }
+    li { margin: 6px 0; }
+    .lead { color: var(--muted); font-size: 19px; }
+
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .card, .note, .question, .flow-step, .code-meta {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .card { padding: 20px; }
+    .card h3, .card h4 { margin-top: 0; }
+    .card p:last-child { margin-bottom: 0; }
+    .tag {
+      display: inline-block;
+      margin: 2px 4px 2px 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .note {
+      margin: 20px 0;
+      padding: 17px 20px;
+      border-left: 5px solid var(--accent);
+      background: #eef6f1;
+    }
+    .warn { border-left-color: var(--warn); background: #fff6e7; }
+    .danger { border-left-color: var(--danger); background: #fff0ee; }
+    .ok { border-left-color: #247257; background: #eaf6ef; }
+
+    .code-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      align-items: center;
+      margin: 18px 0 -6px;
+      padding: 9px 12px;
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+      font-size: 13px;
+    }
+    .code-meta + pre { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+    .code-meta .path { margin-left: auto; color: var(--muted); }
+    .lines {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 750;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 22px 0;
+    }
+    .flow-step { position: relative; padding: 14px 12px; font-size: 13px; }
+    .flow-step b { display: block; margin-bottom: 4px; color: var(--accent); }
+    .flow-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: -14px;
+      z-index: 1;
+      color: var(--accent);
+      font-size: 20px;
+      transform: translateY(-50%);
+    }
+
+    .range-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .range-step {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      text-align: center;
+    }
+    .range-step b { display: block; color: var(--accent); font-size: 18px; }
+    .range-step small { color: var(--muted); }
+
+    table { width: 100%; margin: 16px 0 25px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--accent-soft); color: var(--accent); }
+    td code { white-space: nowrap; }
+
+    details.question { margin: 10px 0; padding: 16px 18px; }
+    details.question summary { cursor: pointer; font-weight: 750; }
+    details.question p:last-child { margin-bottom: 0; }
+
+    .tree { font: 13.5px/1.55 "SFMono-Regular", Consolas, monospace; white-space: pre; overflow-x: auto; }
+    .chapter { margin-top: -10px; color: var(--muted); font-size: 13px; }
+    .path { color: var(--muted); font: 12px/1.4 "SFMono-Regular", Consolas, monospace; }
+    .formula {
+      margin: 16px 0;
+      padding: 18px;
+      border: 1px dashed #93ae9f;
+      border-radius: 12px;
+      background: #f3f9f5;
+      text-align: center;
+      font: 700 17px/1.55 "SFMono-Regular", Consolas, monospace;
+    }
+
+    @media (max-width: 960px) {
+      .layout { display: block; }
+      nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav a { display: inline-block; }
+      main { padding: 32px 22px 70px; }
+      .span-6, .span-4, .span-8 { grid-column: span 12; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "↓"; top: auto; right: 50%; bottom: -17px; }
+      .range-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .code-meta .path { width: 100%; margin-left: 0; }
+    }
+
+    @media print {
+      nav { display: none; }
+      .layout { display: block; }
+      main { padding: 0; }
+      pre, .card, .note, details, .flow-step { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <strong>Лабораторная №5</strong>
+    <a href="#theory">1. Теория</a>
+    <a href="#architecture">2. Архитектура</a>
+    <a href="#requirements">3. Карта требований</a>
+    <a href="#dependencies">4. Room и KSP</a>
+    <a href="#entity">5. Сущность</a>
+    <a href="#dao">6. DAO и CRUD</a>
+    <a href="#database">7. Database</a>
+    <a href="#database">7. Подключение</a>
+    <a href="#network">8. Сеть и Room</a>
+    <a href="#cold-start">9. Холодный старт</a>
+    <a href="#update-more">10. Обновить / ещё</a>
+    <a href="#reactive">11. Реактивность Flow</a>
+    <a href="#backup">12. Backup и очистка</a>
+    <a href="#demonstration">13. Демонстрация</a>
+    <a href="#questions">14. Вопросы</a>
+    <a href="#summary">15. Итог</a>
+  </nav>
+
+  <main>
+    <header>
+      <p class="eyebrow">Punchline · MobileDev · lab5</p>
+      <h1>Защита лабораторной №5</h1>
+      <p class="lead">Хранение загруженных шуток в SQLite через Room, офлайн-чтение, постраничная загрузка через диапазоны ID и автоматическое обновление Compose-интерфейса по Kotlin Flow.</p>
+      <div>
+        <span class="tag">Room</span>
+        <span class="tag">KSP</span>
+        <span class="tag">SQLite</span>
+        <span class="tag">Kotlin Flow</span>
+        <span class="tag">Retrofit</span>
+        <span class="tag">Jetpack Compose</span>
+      </div>
+    </header>
+
+    <section id="theory">
+      <h2>1. Краткая теория</h2>
+      <p class="chapter">Что нужно понимать до разговора о конкретных строках кода.</p>
+
+      <div class="grid">
+        <article class="card span-6">
+          <h3>SQLite</h3>
+          <p>Встроенная реляционная СУБД Android. Данные хранятся на устройстве в таблицах, состоящих из строк и столбцов. В проекте создаётся база <code>punchline.db</code> и таблица <code>jokes</code>.</p>
+        </article>
+        <article class="card span-6">
+          <h3>ORM</h3>
+          <p>ORM сопоставляет объекты Kotlin с таблицами SQL. Вместо ручной работы с <code>Cursor</code> приложение оперирует объектами <code>JokeCard</code>, а SQL-запросы описываются в DAO.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Room</h3>
+          <p>Библиотека persistence поверх SQLite. Room проверяет SQL-запросы и структуру таблиц во время компиляции, генерирует реализацию DAO и поддерживает возврат <code>Flow</code>.</p>
+        </article>
+        <article class="card span-6">
+          <h3>KSP</h3>
+          <p>Kotlin Symbol Processing. По аннотациям <code>@Entity</code>, <code>@Dao</code> и <code>@Database</code> Room-процессор на этапе сборки создаёт служебный Kotlin-код для работы с базой.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Entity, DAO, Database</h3>
+          <p><b>Entity</b> описывает строку таблицы. <b>DAO</b> — набор операций чтения и записи. <b>Database</b> связывает сущности, версию схемы и DAO в единый объект подключения.</p>
+        </article>
+        <article class="card span-6">
+          <h3>CRUD</h3>
+          <p>Create, Read, Update, Delete: вставка, выборка, обновление и удаление. В проекте CRUD реализован в DAO и обёрнут отдельным Room-репозиторием.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Kotlin Flow</h3>
+          <p>Поток асинхронных значений. Room возвращает <code>Flow&lt;List&lt;JokeCard&gt;&gt;</code>: после изменения таблицы Room повторно выполняет запрос и отправляет новый список коллектору.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Single source of truth</h3>
+          <p>После получения из API шутка сначала записывается в Room. Экран показывает данные из базы. Поэтому сеть и офлайн-режим используют один и тот же путь отображения.</p>
+        </article>
+      </div>
+
+      <div class="note ok">
+        <b>Главная формула лабораторной:</b> API приносит новые данные → Room сохраняет их в SQLite → DAO возвращает наблюдаемый <code>Flow</code> → ViewModel превращает поток в UI-состояние → Compose показывает список.
+      </div>
+
+      <h3>Почему Flow обеспечивает реактивность</h3>
+      <p>Обычная suspend-функция вернула бы список один раз. Запрос Room с типом возврата <code>Flow&lt;List&lt;JokeCard&gt;&gt;</code> остаётся активным: Room отслеживает таблицу <code>jokes</code>. Изменение строки, вставка или удаление порождают новое значение потока. Вызов <code>collect</code> в ViewModel получает новое значение и обновляет <code>StateFlow</code>, который наблюдает Compose.</p>
+      <div class="formula">SQL-изменение → Room invalidation → новый List → StateFlow → recomposition</div>
+    </section>
+
+    <section id="architecture">
+      <h2>2. Архитектура решения</h2>
+      <p class="chapter">Слои остались прежними, изменился источник локального хранения шуток.</p>
+
+      <div class="flow">
+        <div class="flow-step"><b>JokeAPI</b>Retrofit получает шутки по <code>amount</code> и <code>idRange</code>.</div>
+        <div class="flow-step"><b>Repository</b>Преобразует DTO в <code>JokeCard</code> и записывает в Room.</div>
+        <div class="flow-step"><b>Room</b>DAO возвращает наблюдаемый <code>Flow&lt;List&lt;JokeCard&gt;&gt;</code>.</div>
+        <div class="flow-step"><b>ViewModel</b>Собирает Flow и формирует <code>ContentUiState</code>.</div>
+        <div class="flow-step"><b>Compose</b>Перерисовывает <code>LazyColumn</code> без перезапуска.</div>
+      </div>
+
+      <div class="code-meta"><span>Ключевая схема</span><span class="path">сеть + Room + ViewModel + UI</span></div>
+<pre><code><span class="kw">JokeAPI</span> ──HTTP──▶ <span class="kw">RemoteJokeRepository</span>
+                         │
+                    insertAll(...)
+                         ▼
+                    <span class="kw">Room / SQLite</span>
+                         │  Flow&lt;List&lt;JokeCard&gt;&gt;
+                         ▼
+                    <span class="kw">ContentViewModel</span>
+                         │  StateFlow&lt;ContentUiState&gt;
+                         ▼
+                    <span class="kw">ContentScreen</span> / Compose</code></pre>
+
+      <h3>Соответствие понятиям из задания</h3>
+      <table>
+        <thead><tr><th>Термин задания</th><th>Реализация в Punchline</th></tr></thead>
+        <tbody>
+          <tr><td>HomeFragment</td><td>В Compose-проекте списком управляет <code>ContentFragment</code> из <code>ScreenFragments.kt</code>; это функциональный аналог HomeFragment.</td></tr>
+          <tr><td>Список объектов</td><td>Список <code>JokeCard</code>, отображаемый в <code>ContentScreen</code>.</td></tr>
+          <tr><td>Локальная БД</td><td><code>punchline.db</code>, таблица <code>jokes</code>.</td></tr>
+          <tr><td>API-запрос</td><td>JokeAPI через Retrofit-интерфейс <code>JokeApi</code>.</td></tr>
+          <tr><td>Порядковый номер</td><td>Индекс диапазона ID: страница 0 → <code>0-9</code>, страница 1 → <code>10-19</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="requirements">
+      <h2>3. Карта требований лабораторной</h2>
+      <table>
+        <thead><tr><th>Требование</th><th>Где реализовано</th><th>Что показать</th></tr></thead>
+        <tbody>
+          <tr><td>Room и SQLite</td><td><code>PunchlineDatabase</code></td><td>Файл <code>punchline.db</code> в Database Inspector.</td></tr>
+          <tr><td>KSP для Kotlin</td><td><code>build.gradle.kts</code>, version catalog</td><td>Плагин и <code>ksp(room-compiler)</code>.</td></tr>
+          <tr><td>Entity и DAO</td><td><code>JokeCard</code>, <code>JokeDao</code></td><td>Аннотации и SQL-запросы.</td></tr>
+          <tr><td>CRUD-репозиторий</td><td><code>RoomJokeRepository</code></td><td>Insert, read, update, delete.</td></tr>
+          <tr><td>Холодный старт</td><td><code>ContentViewModel.observeDatabase()</code></td><td>Повторный вход при заполненной таблице: шутки берутся из Room.</td></tr>
+          <tr><td>Обновить</td><td><code>refresh()</code></td><td>Повторный запрос текущего диапазона.</td></tr>
+          <tr><td>Загрузить ещё</td><td><code>loadNextPage()</code></td><td>Переход от <code>0-9</code> к <code>10-19</code>.</td></tr>
+          <tr><td>Реактивное обновление</td><td><code>JokeDao.observeAll()</code></td><td>Изменение строки в Database Inspector без перезапуска.</td></tr>
+          <tr><td>Офлайн-доступ</td><td>Room + обработка сетевых ошибок</td><td>Отключить сеть и открыть сохранённую коллекцию.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="dependencies">
+      <h2>4. Подключение Room и KSP</h2>
+
+      <div class="code-meta"><span>Версии библиотек</span><span class="lines">строки 16–17, 40–42, 47</span><span class="path">gradle/libs.versions.toml</span></div>
+<pre><code>room = <span class="str">"2.8.5"</span>
+ksp = <span class="str">"2.3.4"</span>
+
+androidx-room-runtime = { module = <span class="str">"androidx.room:room-runtime"</span>, version.ref = <span class="str">"room"</span> }
+androidx-room-ktx = { module = <span class="str">"androidx.room:room-ktx"</span>, version.ref = <span class="str">"room"</span> }
+androidx-room-compiler = { module = <span class="str">"androidx.room:room-compiler"</span>, version.ref = <span class="str">"room"</span> }
+
+devtools-ksp = { id = <span class="str">"com.google.devtools.ksp"</span>, version.ref = <span class="str">"ksp"</span> }</code></pre>
+
+      <div class="code-meta"><span>Плагин и зависимости модуля</span><span class="lines">строки 4, 57–59</span><span class="path">app/build.gradle.kts</span></div>
+<pre><code>plugins {
+    alias(libs.plugins.devtools.ksp)
+}
+
+dependencies {
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+}</code></pre>
+
+      <p><b>Объяснение:</b> <code>room-runtime</code> содержит сам Room, <code>room-ktx</code> добавляет интеграцию с Kotlin-корутинами и Flow, а <code>room-compiler</code> подключается через KSP. Компилятор генерирует реализацию DAO и проверяет SQL ещё до запуска приложения. Топ-level плагин объявлен с <code>apply false</code>, а включается в app-модуле.</p>
+
+      <div class="note">
+        Если на защите спросят, зачем KSP: Room не работает целиком через рефлексию. Аннотированный код обрабатывается на этапе компиляции, поэтому ошибки схемы и SQL обнаруживаются раньше, а готовая реализация быстрее на устройстве.
+      </div>
+    </section>
+
+    <section id="entity">
+      <h2>5. Сущность <code>JokeCard</code></h2>
+
+      <div class="code-meta"><span>Таблица <code>jokes</code></span><span class="lines">строки 28–40</span><span class="path">app/src/main/java/com/example/a1lab/domain/Models.kt</span></div>
+<pre><code>@Serializable
+@Entity(tableName = <span class="str">"jokes"</span>)
+data class JokeCard(
+    @PrimaryKey
+    val id: Int,
+    val category: JokeCategory,
+    val type: JokeType,
+    val setup: String,
+    val punchline: String?,
+    val safe: Boolean,
+    val language: String,
+    val wordCount: Int
+)</code></pre>
+
+      <p><b>Объяснение:</b> <code>@Entity(tableName = "jokes")</code> означает, что каждый объект <code>JokeCard</code> станет строкой таблицы <code>jokes</code>, а каждое свойство — столбцом. <code>@PrimaryKey</code> задаёт уникальный первичный ключ по ID JokeAPI. Благодаря этому повторно полученная шутка с тем же ID обновит существующую строку, а не создаст дубль.</p>
+      <p><b>Почему не создавал отдельную DB-модель:</b> это минимальное изменение существующего приложения. Прежняя доменная модель уже содержит все нужные поля, поэтому аннотирована напрямую. Преобразование сетевого DTO <code>JokeResponse</code> в сохранённую сущность выполняет функция <code>toJokeCard()</code>.</p>
+    </section>
+
+    <section id="dao">
+      <h2>6. DAO и полный CRUD</h2>
+
+      <div class="code-meta"><span>Все операции таблицы</span><span class="lines">строки 13–38</span><span class="path">app/src/main/java/com/example/a1lab/data/storage/room/JokeDao.kt</span></div>
+<pre><code>@Dao
+interface JokeDao {
+    @Query(<span class="str">"SELECT * FROM jokes ORDER BY id"</span>)
+    fun observeAll(): Flow&lt;List&lt;JokeCard&gt;&gt;
+
+    @Query(<span class="str">"SELECT * FROM jokes ORDER BY id"</span>)
+    suspend fun getAll(): List&lt;JokeCard&gt;
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(jokes: List&lt;JokeCard&gt;)
+
+    @Update
+    suspend fun update(joke: JokeCard)
+
+    @Delete
+    suspend fun delete(joke: JokeCard)
+
+    @Query(<span class="str">"DELETE FROM jokes"</span>)
+    @Transaction
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(jokes: List&lt;JokeCard&gt;) {
+        deleteAll()
+        insertAll(jokes)
+    }
+}</code></pre>
+
+      <table>
+        <thead><tr><th>CRUD</th><th>Метод</th><th>Назначение</th></tr></thead>
+        <tbody>
+          <tr><td>Create</td><td><code>insertAll()</code></td><td>Сохраняет полученные из API шутки.</td></tr>
+          <tr><td>Read</td><td><code>observeAll()</code>, <code>getAll()</code></td><td>Наблюдаемая и разовая выборка.</td></tr>
+          <tr><td>Update</td><td><code>update()</code></td><td>Обновляет существующую сущность.</td></tr>
+          <tr><td>Delete</td><td><code>delete()</code>, <code>deleteAll()</code></td><td>Удаляет одну или все записи.</td></tr>
+        </tbody>
+      </table>
+
+      <p><b>Почему <code>insertAll</code> использует REPLACE:</b> ID из API является бизнес-ключом. Если JokeAPI повторно вернёт ту же шутку, Room обновит строку с этим ID, поэтому дедупликация обеспечена ограничением базы.</p>
+      <p><b>Почему <code>replaceAll</code> в транзакции:</b> восстановление резервной копии сначала очищает таблицу, затем вставляет новый набор. <code>@Transaction</code> не даёт наблюдателям увидеть промежуточное состояние «таблица уже пустая, но новые данные ещё не вставлены».</p>
+
+      <div class="code-meta"><span>Репозиторий поверх DAO</span><span class="lines">строки 6–19</span><span class="path">app/src/main/java/com/example/a1lab/data/storage/room/RoomJokeRepository.kt</span></div>
+<pre><code>class RoomJokeRepository(private val dao: JokeDao) {
+    fun observeAll(): Flow&lt;List&lt;JokeCard&gt;&gt; = dao.observeAll()
+
+    suspend fun getAll(): List&lt;JokeCard&gt; = dao.getAll()
+    suspend fun insertAll(jokes: List&lt;JokeCard&gt;) = dao.insertAll(jokes)
+    suspend fun update(joke: JokeCard) = dao.update(joke)
+    suspend fun delete(joke: JokeCard) = dao.delete(joke)
+    suspend fun replaceAll(jokes: List&lt;JokeCard&gt;) = dao.replaceAll(jokes)
+    suspend fun clear() = dao.deleteAll()
+}</code></pre>
+
+      <p>Этот класс отделяет бизнес-репозиторий от конкретного DAO и предоставляет полный набор операций лабораторной. UI не обращается к SQL напрямую.</p>
+    </section>
+
+    <section id="database">
+      <h2>7. Подключение <code>RoomDatabase</code></h2>
+
+      <div class="code-meta"><span>Описание базы и singleton</span><span class="lines">строки 9–24</span><span class="path">app/src/main/java/com/example/a1lab/data/storage/room/PunchlineDatabase.kt</span></div>
+<pre><code>@Database(entities = [JokeCard::class], version = 1, exportSchema = false)
+abstract class PunchlineDatabase : RoomDatabase() {
+    abstract fun jokeDao(): JokeDao
+
+    companion object {
+        @Volatile
+        private var instance: PunchlineDatabase? = null
+
+        fun getInstance(context: Context): PunchlineDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    PunchlineDatabase::class.java,
+                    <span class="str">"punchline.db"</span>
+                ).build().also { instance = it }
+            }
+    }
+}</code></pre>
+
+      <ul>
+        <li><code>@Database</code> связывает базу с сущностью <code>JokeCard</code>, задаёт версию схемы и объявляет DAO.</li>
+        <li><code>Room.databaseBuilder</code> создаёт или открывает SQLite-файл <code>punchline.db</code>.</li>
+        <li><code>@Volatile</code> и <code>synchronized</code> защищают singleton при создании из разных потоков.</li>
+        <li><code>context.applicationContext</code> исключает утечку Activity.</li>
+        <li><code>exportSchema = false</code> отключает экспорт описания схемы: для лабораторной миграции пока не требуются.</li>
+      </ul>
+
+      <div class="code-meta"><span>Создание репозитория</span><span class="lines">строки 54–57</span><span class="path">app/src/main/java/com/example/a1lab/MainActivity.kt</span></div>
+<pre><code>val jokeRepository = RemoteJokeRepository(
+    context = applicationContext,
+    room = RoomJokeRepository(PunchlineDatabase.getInstance(applicationContext).jokeDao())
+)</code></pre>
+
+      <p>Здесь собираются все зависимости: единственный экземпляр базы, DAO, Room-репозиторий и сетевой репозиторий. Дальше <code>jokeRepository</code> передаётся в <code>ContentViewModel</code> и <code>SettingsViewModel</code>.</p>
+    </section>
+
+    <section id="network">
+      <h2>8. Сеть, преобразование и запись в Room</h2>
+
+      <div class="code-meta"><span>Запрос следующего диапазона ID</span><span class="lines">строки 8–14</span><span class="path">app/src/main/java/com/example/a1lab/data/network/JokeApi.kt</span></div>
+<pre><code>interface JokeApi {
+    @GET(<span class="str">"joke/Programming"</span>)
+    suspend fun getJokes(
+        @Query(<span class="str">"amount"</span>) amount: Int,
+        @Query(<span class="str">"idRange"</span>) idRange: String
+    ): Response&lt;JokeApiResponse&gt;
+}</code></pre>
+
+      <div class="code-meta"><span>Интерфейс репозитория</span><span class="lines">строки 27–34</span><span class="path">app/src/main/java/com/example/a1lab/data/JokeRepository.kt</span></div>
+<pre><code>interface JokeRepository {
+    val jokes: Flow&lt;List&lt;JokeCard&gt;&gt;
+
+    suspend fun getAll(): List&lt;JokeCard&gt;
+    suspend fun fetchPortion(amount: Int, pageIndex: Int): JokeLoadResult
+    suspend fun replaceAll(jokes: List&lt;JokeCard&gt;)
+    suspend fun clearAll()
+}</code></pre>
+
+      <div class="code-meta"><span>Загрузка и запись</span><span class="lines">строки 51–74</span><span class="path">app/src/main/java/com/example/a1lab/data/JokeRepository.kt</span></div>
+<pre><code>override suspend fun fetchPortion(
+    amount: Int,
+    pageIndex: Int
+): JokeLoadResult = withContext(Dispatchers.IO) {
+    if (!isOnline()) {
+        return@withContext cachedFailure(JokeLoadError.NO_INTERNET)
+    }
+
+    try {
+        val portionSize = amount.coerceIn(1, MAX_PORTION_SIZE)
+        val startId = pageIndex.coerceAtLeast(0) * portionSize
+        val idRange = <span class="str">"$startId-${startId + portionSize - 1}"</span>
+        val response = api.getJokes(portionSize, idRange)
+
+        if (!response.isSuccessful) {
+            return@withContext cachedFailure(JokeLoadError.SERVER, response)
+        }
+
+        val body = response.body()
+            ?: return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
+        if (body.error) {
+            return@withContext cachedFailure(JokeLoadError.SERVER, response)
+        }
+
+        val received = body.jokes.orEmpty()
+            .mapNotNull(JokeResponse::toJokeCard)
+        if (received.isEmpty()) {
+            return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
+        }
+
+        room.insertAll(received)
+        JokeLoadResult(received)
+    } catch (error: IOException) {
+        cachedFailure(JokeLoadError.NO_INTERNET)
+    } catch (error: Exception) {
+        cachedFailure(JokeLoadError.UNKNOWN)
+    }
+}</code></pre>
+
+      <p><b>Ключевая строка лабораторной:</b> <code>room.insertAll(received)</code>. Сначала сетевой ответ проходит валидацию и преобразуется в сущности, затем записывается в SQLite. Именно после этого Room уведомляет активный Flow.</p>
+
+      <div class="range-flow">
+        <div class="range-step"><b>0-9</b><small>первая порция</small></div>
+        <div class="range-step"><b>10-19</b><small>«Загрузить ещё»</small></div>
+        <div class="range-step"><b>20-29</b><small>«Загрузить ещё»</small></div>
+        <div class="range-step"><b>30-39</b><small>следующая порция</small></div>
+      </div>
+
+      <div class="note warn">
+        <b>Честное ограничение JokeAPI:</b> параметров <code>page</code>, <code>limit</code> или <code>offset</code> нет. Используется <code>idRange</code>, то есть диапазон идентификаторов шуток. Внутри диапазона API может вернуть меньше 10 записей, потому что сначала применяет диапазон и категорию, а затем выбирает до <code>amount</code> подходящих шуток. Поэтому это ближайший к заданию вариант, но не классическая пагинация по номеру страницы.
+      </div>
+
+      <h3>Резервное чтение при сетевой ошибке</h3>
+      <div class="code-meta"><span>Чтение сохранённых данных</span><span class="lines">строки 84–99</span><span class="path">app/src/main/java/com/example/a1lab/data/JokeRepository.kt</span></div>
+<pre><code>private suspend fun cachedFailure(
+    reason: JokeLoadError,
+    response: Response&lt;*&gt;? = null
+): JokeLoadResult {
+    val actualReason = when {
+        response?.code() in 500..599 -&gt; JokeLoadError.SERVER
+        response != null -&gt; JokeLoadError.SERVER
+        else -&gt; reason
+    }
+    val cached = room.getAll()
+    return JokeLoadResult(
+        jokes = cached,
+        usedCache = cached.isNotEmpty(),
+        error = actualReason
+    )
+}</code></pre>
+      <p>При отсутствии сети или ошибке сервер не оставляет экран пустым: репозиторий читает сохранённые строки Room. Это и есть офлайн-часть задания.</p>
+    </section>
+
+    <section id="cold-start">
+      <h2>9. «Холодный старт»</h2>
+
+      <div class="code-meta"><span>Наблюдение базы и первая загрузка</span><span class="lines">строки 43–56</span><span class="path">app/src/main/java/com/example/a1lab/viewmodel/ContentViewModel.kt</span></div>
+<pre><code>private fun observeDatabase() {
+    mutable.value = mutable.value.copy(isLoading = true, error = null)
+    viewModelScope.launch {
+        repository.jokes.collect { jokes -&gt;
+            snapshot = snapshot.copy(jokes = jokes)
+            mutable.value = mutable.value.copy(jokes = jokes)
+
+            if (!initialRoomCheckCompleted) {
+                initialRoomCheckCompleted = true
+                if (jokes.isEmpty()) {
+                    requestPortion(0, <span class="str">"Загружена первая порция шуток"</span>)
+                } else {
+                    mutable.value = mutable.value.copy(isLoading = false)
+                }
+            }
+        }
+    }
+}</code></pre>
+
+      <ol>
+        <li>При создании ViewModel сразу подписывается на Flow из Room.</li>
+        <li>Room выполняет <code>SELECT * FROM jokes ORDER BY id</code>.</li>
+        <li>Если список не пуст, он сразу становится состоянием экрана и API не нужен.</li>
+        <li>Если таблица пуста, выполняется запрос первой порции с диапазоном <code>0-9</code>.</li>
+        <li>После вставки Room отправляет непустой список, и экран обновляется автоматически.</li>
+      </ol>
+
+      <p><b>Флаг <code>initialRoomCheckCompleted</code> нужен, чтобы:</b> проверить базу только один раз за жизнь ViewModel, не запускать API повторно на каждое изменение таблицы и при этом не дублировать первую загрузку.</p>
+    </section>
+
+    <section id="update-more">
+      <h2>10. «Обновить» и «Загрузить ещё»</h2>
+
+      <div class="code-meta"><span>Разделение действий</span><span class="lines">строки 58–76</span><span class="path">app/src/main/java/com/example/a1lab/viewmodel/ContentViewModel.kt</span></div>
+<pre><code>fun refresh() {
+    if (mutable.value.isLoading) return
+    mutable.value = mutable.value.copy(isLoading = true, error = null)
+    viewModelScope.launch {
+        requestPortion(
+            lastRequestedPage.coerceAtLeast(0),
+            <span class="str">"Список обновлён из сети"</span>
+        )
+    }
+}
+
+fun loadNextPage() {
+    if (mutable.value.isLoading) return
+    mutable.value = mutable.value.copy(isLoading = true, error = null)
+    viewModelScope.launch {
+        val nextPage = maxOf(
+            lastRequestedPage + 1,
+            mutable.value.jokes.maxOfOrNull { it.id / PAGE_SIZE + 1 } ?: 0
+        )
+        requestPortion(nextPage, <span class="str">"Загружена новая порция шуток"</span>)
+    }
+}</code></pre>
+
+      <div class="grid">
+        <article class="card span-6">
+          <h3>Обновить</h3>
+          <p>Повторно запрашивает текущую страницу. Response проходит обычное сохранение через <code>OnConflictStrategy.REPLACE</code>: изменённые шутки обновляются, новые добавляются, одинаковые ID не дублируются.</p>
+        </article>
+        <article class="card span-6">
+          <h3>Загрузить ещё</h3>
+          <p>Берёт следующую страницу после последней успешной. После холодного старта также учитывает максимальный сохранённый ID, поэтому переход к следующему диапазону остаётся осмысленным.</p>
+        </article>
+      </div>
+
+      <div class="code-meta"><span>Отдельные кнопки экрана</span><span class="lines">строки 97–110</span><span class="path">app/src/main/java/com/example/a1lab/ui/ContentScreen.kt</span></div>
+<pre><code>Button(onClick = onRefresh, enabled = !state.isLoading) {
+    Text(stringResource(R.string.refresh_catalog))
+}
+
+OutlinedButton(onClick = onLoadMore, enabled = !state.isLoading) {
+    Text(stringResource(R.string.load_more_jokes))
+}</code></pre>
+
+      <div class="code-meta"><span>Связь UI с ViewModel</span><span class="lines">строки 71–78</span><span class="path">app/src/main/java/com/example/a1lab/ui/ScreenFragments.kt</span></div>
+<pre><code>ContentScreen(
+    state = state,
+    onSettings = { onOpenSettings(model.snapshot()) },
+    onRefresh = model::refresh,
+    onLoadMore = model::loadNextPage,
+    onRestoreBackup = { onOpenSettings(model.snapshot()) },
+    onExit = { confirmExit = true },
+    snackbarHost = { SnackbarHost(snackbar) }
+)</code></pre>
+
+      <p><b>Зачем две отдельные кнопки:</b> по лабораторной «Обновить» и «Загрузить ещё» — разные сценарии. Обновление повторяет текущий диапазон, а загрузка ещё переходит к следующему. Сообщения после операции тоже различаются.</p>
+    </section>
+
+    <section id="reactive">
+      <h2>11. Реактивное обновление</h2>
+
+      <div class="code-meta"><span>Наблюдаемый SQL-запрос</span><span class="lines">строки 15–16</span><span class="path">app/src/main/java/com/example/a1lab/data/storage/room/JokeDao.kt</span></div>
+<pre><code>@Query(<span class="str">"SELECT * FROM jokes ORDER BY id"</span>)
+fun observeAll(): Flow&lt;List&lt;JokeCard&gt;&gt;</code></pre>
+
+      <p><code>Flow</code> вместо обычного <code>List</code> — ключевое отличие этого метода. Подписка не заканчивается после первого результата. Room отслеживает таблицу <code>jokes</code> и при invalidation повторно выполняет запрос.</p>
+
+      <div class="flow">
+        <div class="flow-step"><b>1</b>Изменение строки в БД.</div>
+        <div class="flow-step"><b>2</b>Room видит invalidation таблицы.</div>
+        <div class="flow-step"><b>3</b>Повторно выполняет SELECT.</div>
+        <div class="flow-step"><b>4</b><code>collect</code> получает новый List.</div>
+        <div class="flow-step"><b>5</b>Compose перерисовывает список.</div>
+      </div>
+
+      <p><b>Проверка через Database Inspector:</b> откройте <i>View → Tool Windows → App Inspection → Database Inspector</i>, выберите <code>punchline.db → jokes</code>, измените текст существующей строки и нажмите обновление/Apply. Приложение должно показать новый текст без перезапуска.</p>
+
+      <div class="note warn">
+        Для демонстрации через Docker <code>curl</code> или внешний процесс базы файл находится в sandbox-хранилище эмулятора. Практичнее показать изменение строки непосредственно в Database Inspector — задание прямо разрешает это.
+      </div>
+    </section>
+
+    <section id="backup">
+      <h2>12. Согласованность с резервной копией и очисткой</h2>
+
+      <div class="code-meta"><span>Восстановление и очистка</span><span class="lines">строки 123–156</span><span class="path">app/src/main/java/com/example/a1lab/viewmodel/SettingsViewModel.kt</span></div>
+<pre><code>fun restoreBackup() {
+    requestFileAccess {
+        runFileOperation(
+            success = <span class="str">"Файл восстановлен в Downloads/Punchline"</span>,
+            failure = <span class="str">"Не удалось восстановить файл резервной копии"</span>
+        ) {
+            val restored = backupRepository.restore(snapshot.settings.backupFileName)
+                ?: throw IllegalStateException(<span class="str">"Резервная копия не найдена"</span>)
+            jokeRepository.replaceAll(restored)
+            snapshot = snapshot.copy(jokes = jokeRepository.getAll())
+            update { copy(settings = snapshot.settings) }
+            refreshBackupInfoInternal()
+        }
+    }
+}
+
+fun clearCatalog() {
+    viewModelScope.launch {
+        jokeRepository.clearAll()
+        snapshot = snapshot.copy(jokes = emptyList())
+        messages.trySend(<span class="str">"Коллекция шуток очищена"</span>)
+    }
+}</code></pre>
+
+      <p>Раньше эти действия меняли только состояние <code>PunchlineState</code>. Теперь основной источник списка — Room, поэтому восстановление и очистка должны менять именно базу. Иначе список на экране и SQLite разошлись бы.</p>
+      <p>Восстановление использует транзакционный <code>replaceAll()</code>, а очистка — <code>deleteAll()</code>. После изменения DAO Flow автоматически доставляет обновлённый список.</p>
+
+      <h3>Удаление старого SharedPreferences-кэша</h3>
+      <div class="code-meta"><span>Одноразовая очистка прежнего кэша</span><span class="lines">строки 43–45, 107–110</span><span class="path">app/src/main/java/com/example/a1lab/data/JokeRepository.kt</span></div>
+<pre><code>init {
+    appContext.deleteSharedPreferences(LEGACY_CACHE_PREFERENCES)
+}
+
+private companion object {
+    const val MAX_PORTION_SIZE = 10
+    const val LEGACY_CACHE_PREFERENCES = <span class="str">"joke_api_cache"</span>
+}</code></pre>
+      <p>До лабораторной шутки кэшировались в SharedPreferences. Сейчас это удалено: шутки хранятся только в Room. Вызов <code>deleteSharedPreferences("joke_api_cache")</code> очищает старый файл после обновления установленного приложения и не затрагивает настройки профиля.</p>
+    </section>
+
+    <section id="demonstration">
+      <h2>13. Сценарий демонстрации</h2>
+      <ol>
+        <li><b>Первый запуск.</b> Войти в аккаунт. Приложение выполнит запрос диапазона <code>0-9</code>, сохранит шутки в Room и покажет их.</li>
+        <li><b>Проверка схемы.</b> Открыть App Inspection и показать <code>punchline.db</code>, таблицу <code>jokes</code> и столбцы сущности.</li>
+        <li><b>Реактивность.</b> Изменить <code>setup</code> одной шутки в Database Inspector и показать изменение текста без перезапуска.</li>
+        <li><b>Холодный старт.</b> Закрыть и снова открыть приложение: данные появятся из Room. При необходимости отключить сеть и повторить.</li>
+        <li><b>Загрузить ещё.</b> Нажать кнопку и показать в Inspect новые ID из диапазона <code>10-19</code>. При повторном нажатии диапазон продолжится.</li>
+        <li><b>Обновить.</b> Нажать «Обновить» и пояснить, что повторяется текущий диапазон, а вставка идёт через REPLACE.</li>
+        <li><b>Офлайн.</b> Отключить сеть: сохранённая коллекция остаётся доступной, вместо пустого экрана используется Room.</li>
+        <li><b>Очистка.</b> В настройках очистить коллекцию и показать, что пустой экран появляется благодаря Flow после удаления строк.</li>
+      </ol>
+
+      <div class="note ok">
+        Короткая формулировка для ответа: «Загруженные шутки записываются в Room, затем экран подписан на Flow из DAO. Поэтому и холодный старт, и офлайн-режим, и внешние изменения Database Inspector используют одну и ту же реактивную цепочку».
+      </div>
+    </section>
+
+    <section id="questions">
+      <h2>14. Вероятные вопросы и ответы</h2>
+
+      <details class="question" open>
+        <summary>Почему выбран Room, а не прямой SQLite API?</summary>
+        <p>Room является ORM-обёрткой над SQLite. Он проверяет SQL-запросы на этапе компиляции, генерирует реализацию DAO через KSP, поддерживает корутины и Flow. Это уменьшает количество шаблонного кода и снижает риск ошибок в SQL.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что произойдёт при повторной загрузке шутки с тем же ID?</summary>
+        <p>Благодаря <code>@PrimaryKey</code> и <code>OnConflictStrategy.REPLACE</code> существующая строка будет заменена актуальными полями. Дубля не появится.</p>
+      </details>
+
+      <details class="question">
+        <summary>Как выполняется «холодный старт»?</summary>
+        <p>ViewModel сразу собирает <code>repository.jokes</code>. Room присылает список из таблицы. Если он непустой, показываем его; если таблица пустая, один раз вызываем API с диапазоном <code>0-9</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Чем отличаются «Обновить» и «Загрузить ещё»?</summary>
+        <p><code>refresh()</code> повторяет текущий диапазон. <code>loadNextPage()</code> увеличивает индекс страницы, учитывает максимальный сохранённый ID и запрашивает следующий диапазон.</p>
+      </details>
+
+      <details class="question">
+        <summary>У JokeAPI есть настоящая пагинация?</summary>
+        <p>Нет. Параметра номера страницы, offset или limit в используемом endpoint нет. Используется <code>idRange</code>: 0-9, 10-19 и далее. API выбирает из диапазона подходящие по категории шутки, поэтому фактическое число может быть меньше <code>amount</code>.</p>
+      </details>
+
+      <details class="question">
+        <summary>Как работает реактивное обновление?</summary>
+        <p>DAO возвращает <code>Flow&lt;List&lt;JokeCard&gt;&gt;</code>. Room отслеживает таблицу <code>jokes</code>. После вставки, обновления или удаления повторно выполняется запрос, ViewModel получает новый список через <code>collect</code> и передаёт его Compose.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему в ViewModel нужен дополнительный StateFlow?</summary>
+        <p>Flow DAO содержит данные таблицы. ViewModel добавляет к ним состояние UI: имя пользователя, настройки, загрузку, сетевую ошибку и сообщения. <code>StateFlow&lt;ContentUiState&gt;</code> удобно наблюдать из Compose.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что случится при удалении строки из Database Inspector?</summary>
+        <p>Room получит уведомление об изменении таблицы, повторно выполнит SELECT и отправит новый список Flow. ViewModel обновит UI-состояние, список Compose перерисуется без перезапуска.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему Room использует Dispatchers.IO?</summary>
+        <p>Сетевой запрос и некоторые операции чтения/записи не должны блокировать main thread. <code>withContext(Dispatchers.IO)</code> переносит их в подходящий фоновой контекст.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему база создаётся через singleton?</summary>
+        <p>Открытие нескольких подключений к одной RoomDatabase избыточно. Один экземпляр на процесс согласует доступ к SQLite и используется всеми ViewModel.</p>
+      </details>
+
+      <details class="question">
+        <summary>Что делает <code>@Transaction</code> в <code>replaceAll</code>?</summary>
+        <p>Операция очистки и новая вставка выполняются атомарно. Промежуточное пустое состояние не фиксируется, а наблюдатели получают целостный результат.</p>
+      </details>
+
+      <details class="question">
+        <summary>Почему SharedPreferences больше не используется для шуток?</summary>
+        <p>Это нереляционное хранилище ключ-значение, неудобное для списка сущностей и реактивных запросов. Источником данных стал Room. Профиль и имя файла backup по-прежнему хранятся отдельно в preference-хранилище, потому что это настройки, а не коллекция шуток.</p>
+      </details>
+    </section>
+
+    <section id="summary">
+      <h2>15. Итоговая формулировка</h2>
+      <div class="grid">
+        <article class="card span-4"><h3>База</h3><p><code>punchline.db</code> и таблица <code>jokes</code> описаны через Room-аннотации.</p></article>
+        <article class="card span-4"><h3>Операции</h3><p>DAO и Room-репозиторий предоставляют полный CRUD. API-загрузка использует REPLACE.</p></article>
+        <article class="card span-4"><h3>Реактивность</h3><p>Наблюдаемый SELECT возвращает Flow и автоматически обновляет Compose.</p></article>
+        <article class="card span-6"><h3>Сценарии</h3><p>Холодный старт — Room либо API. «Обновить» повторяет диапазон. «Загрузить ещё» переходит к следующему диапазону ID.</p></article>
+        <article class="card span-6"><h3>Офлайн</h3><p>Сохранённые шутки доступны без сети. Восстановление и очистка работают с той же базой.</p></article>
+      </div>
+      <div class="note ok">
+        <b>Финальная фраза:</b> «Я сделал Room единственным источником истины для шуток: сеть сохраняет ответ в SQLite, DAO отдаёт его Flow, ViewModel собирает UI-состояние, а Compose обновляется реактивно. Старый SharedPreferences-кэш шуток удалён».
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

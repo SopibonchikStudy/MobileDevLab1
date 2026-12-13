@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punchline — защита лабораторной №6: тестирование</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f4ee; --surface: #fffdf8; --ink: #18352d; --muted: #5e716a;
+      --line: #d8e2dc; --accent: #28624f; --accent-soft: #e3efe9;
+      --code: #102720; --code-ink: #f2f7f4; --warn: #9b6728;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    a { color: var(--accent); }
+    code { padding: .12em .35em; border-radius: 5px; background: var(--accent-soft); font-family: "SFMono-Regular", Consolas, monospace; font-size: .9em; }
+    pre { margin: 14px 0 24px; padding: 17px 19px; overflow-x: auto; border-radius: 10px; background: var(--code); color: var(--code-ink); font: 13.5px/1.55 "SFMono-Regular", Consolas, monospace; }
+    pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+    .comment { color: #91b4a6; } .kw { color: #f3c779; } .str { color: #bfe3b0; }
+    .layout { display: grid; grid-template-columns: 275px minmax(0, 1fr); max-width: 1380px; min-height: 100vh; margin: 0 auto; }
+    nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; padding: 30px 22px; border-right: 1px solid var(--line); background: var(--surface); }
+    nav strong { display: block; margin-bottom: 16px; font-size: 18px; }
+    nav a { display: block; margin: 4px 0; padding: 7px 9px; border-radius: 7px; color: var(--muted); text-decoration: none; font-size: 14px; }
+    nav a:hover { background: var(--accent-soft); color: var(--accent); }
+    main { min-width: 0; padding: 50px clamp(24px, 5vw, 72px) 90px; }
+    header { max-width: 980px; margin-bottom: 46px; }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1, h2, h3 { line-height: 1.18; }
+    h1 { margin: 0 0 16px; font-size: clamp(34px, 5vw, 58px); letter-spacing: -.035em; }
+    h2 { margin: 66px 0 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: clamp(25px, 3vw, 36px); letter-spacing: -.02em; }
+    h3 { margin: 30px 0 8px; font-size: 21px; }
+    p { margin: 10px 0 15px; } ul, ol { padding-left: 23px; } li { margin: 6px 0; }
+    .lead { color: var(--muted); font-size: 19px; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; }
+    .card, .note, .question, .flow-step { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .card { padding: 20px; } .card h3 { margin-top: 0; } .card p:last-child { margin-bottom: 0; }
+    .tag { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 750; }
+    .note { margin: 20px 0; padding: 17px 20px; border-left: 5px solid var(--accent); background: #eef6f1; }
+    .warn { border-left-color: var(--warn); background: #fff6e7; } .ok { border-left-color: #247257; background: #eaf6ef; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .metric { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
+    .metric b { display: block; color: var(--accent); font-size: 30px; line-height: 1.1; } .metric span { color: var(--muted); font-size: 13px; }
+    .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+    .flow-step { position: relative; padding: 14px 12px; font-size: 13px; }
+    .flow-step b { display: block; margin-bottom: 4px; color: var(--accent); }
+    .flow-step:not(:last-child)::after { content: "→"; position: absolute; top: 50%; right: -14px; z-index: 1; color: var(--accent); font-size: 20px; transform: translateY(-50%); }
+    table { width: 100%; margin: 16px 0 25px; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--accent-soft); color: var(--accent); } td code { white-space: nowrap; }
+    .pass { color: #247257; font-weight: 750; }
+    details.question { margin: 10px 0; padding: 16px 18px; }
+    details.question summary { cursor: pointer; font-weight: 750; }
+    .tree { font: 13.5px/1.55 "SFMono-Regular", Consolas, monospace; white-space: pre; overflow-x: auto; }
+    .chapter { margin-top: -10px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 960px) {
+      .layout { display: block; } nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      nav a { display: inline-block; } main { padding: 32px 22px 70px; }
+      .span-4, .span-6 { grid-column: span 12; } .flow, .metrics { grid-template-columns: 1fr; }
+      .flow-step:not(:last-child)::after { content: "↓"; top: auto; right: 50%; bottom: -17px; }
+    }
+    @media print {
+      nav { display: none; } .layout { display: block; } main { padding: 0; }
+      pre, .card, .note, details, .flow-step { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Содержание">
+    <strong>Punchline · Lab 6</strong>
+    <a href="#summary">Коротко о работе</a>
+    <a href="#theory">1. Теория тестирования</a>
+    <a href="#levels">2. Уровни и инструменты</a>
+    <a href="#structure">3. Структура тестов</a>
+    <a href="#unit">4. JUnit на практике</a>
+    <a href="#compose">5. Compose Test API</a>
+    <a href="#registration">6. RegistrationFragment</a>
+    <a href="#scenarios">7. Сквозные сценарии</a>
+    <a href="#test-double">8. Тестовые дублёры</a>
+    <a href="#stable">9. Стабильность тестов</a>
+    <a href="#commands">10. Команды запуска</a>
+    <a href="#matrix">11. Матрица тестов</a>
+    <a href="#demo">12. План демонстрации</a>
+    <a href="#questions">13. Вопросы</a>
+  </nav>
+
+  <main>
+    <header>
+      <p class="eyebrow">Лабораторная №6 · тестирование Android-приложения</p>
+      <h1>От проверки функции до сквозного сценария</h1>
+      <p class="lead">Практическая защита по тестам Punchline: JUnit проверяет чистую логику на JVM, а Compose Test — интерфейс, навигацию и пользовательские сценарии на Android-устройстве.</p>
+      <p><span class="tag">JUnit 4</span><span class="tag">Compose UI Test</span><span class="tag">ViewModel</span><span class="tag">StateFlow</span><span class="tag">Test Double</span><span class="tag">AndroidJUnit4</span></p>
+    </header>
+
+    <section id="summary">
+      <h2>Коротко о работе</h2>
+      <div class="metrics">
+        <div class="metric"><b>5</b><span>JUnit-тестов на JVM</span></div>
+        <div class="metric"><b>10</b><span>инструментальных Compose-тестов</span></div>
+        <div class="metric"><b>15/15</b><span>пройдено без ошибок</span></div>
+      </div>
+      <div class="grid">
+        <article class="card span-4"><h3>Что тестируется</h3><p>Валидация, хеширование пароля, доменная модель, backup codec, регистрация, вход, сеть и кэш, настройки, навигация.</p></article>
+        <article class="card span-4"><h3>Чем тестируется</h3><p><code>JUnit 4</code>, <code>AndroidJUnit4</code>, <code>createComposeRule</code>, <code>createAndroidComposeRule</code> и подменный <code>JokeRepository</code>.</p></article>
+        <article class="card span-4"><h3>Что не менялось</h3><p>UI и бизнес-логика приложения. Тесты опираются на существующие Composable-функции, ViewModel и интерфейс репозитория.</p></article>
+      </div>
+      <div class="note ok"><b>Ключевая фраза на защите.</b> Модульный тест проверяет компонент в изолированном окружении, а инструментальный тест запускает настоящее Android-приложение или экран и взаимодействует с ним как пользователь.</div>
+    </section>
+
+    <section id="theory">
+      <h2>1. Минимум теории</h2>
+      <h3>Что такое хороший тест</h3>
+      <p>Тест задаёт вход, выполняет действие и сравнивает фактический результат с ожидаемым. Хороший тест воспроизводим: он не зависит от сети, текущей даты, порядка запуска и данных, оставшихся от другого теста.</p>
+      <pre><code><span class="comment">// AAA: Arrange — Act — Assert</span>
+<span class="kw">val</span> password = <span class="str">"12345"</span>.toCharArray()          <span class="comment">// Arrange</span>
+<span class="kw">val</span> result = Validation.password(password)       <span class="comment">// Act</span>
+assertTrue(result <span class="kw">is</span> ValidationResult.Invalid)      <span class="comment">// Assert</span></code></pre>
+      <h3>Позитивные и негативные проверки</h3>
+      <p>Позитивная проверка подтверждает допустимый сценарий, негативная — корректную обработку ошибки. Для валидации нужны обе: пароль из шести символов допустим, а из пяти — нет.</p>
+      <h3>Пирамида тестов</h3>
+      <table>
+        <thead><tr><th>Уровень</th><th>Где выполняется</th><th>Что проверяет</th><th>В проекте</th></tr></thead>
+        <tbody>
+          <tr><td>Модульный</td><td>JVM, <code>src/test</code></td><td>Функции и модели без Android UI</td><td><code>DomainUnitTest</code></td></tr>
+          <tr><td>Компонентный UI</td><td>Устройство, <code>src/androidTest</code></td><td>Один экран и его поведение</td><td><code>RegistrationScreenTest</code></td></tr>
+          <tr><td>Сквозной</td><td>Устройство</td><td>Переходы между экранами и результат сценария</td><td><code>ApplicationNavigationTest</code></td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>Покрытие — не самоцель.</b> Процент строк не доказывает качество проверок. На защите важнее объяснить, какие риски закрывает каждый тест и почему выбраны именно такие входные данные.</div>
+    </section>
+
+    <section id="levels">
+      <h2>2. JUnit и Compose Test: разница среды</h2>
+      <div class="grid">
+        <article class="card span-6"><h3>JUnit-тест</h3><ul><li>Исходники: <code>app/src/test</code>.</li><li>Обычно работает на JVM без устройства.</li><li>Подходит для функций, моделей, codec и вычислений.</li><li>Запуск быстрый: <code>testDebugUnitTest</code>.</li></ul></article>
+        <article class="card span-6"><h3>Инструментальный тест</h3><ul><li>Исходники: <code>app/src/androidTest</code>.</li><li>Запускается на Android-устройстве или эмуляторе.</li><li>Имеет доступ к настоящему Compose UI и Android runtime.</li><li>Запуск: <code>connectedDebugAndroidTest</code>.</li></ul></article>
+      </div>
+      <h3>Зависимости Compose-тестов</h3>
+      <div class="code-meta"><span class="lines">Gradle</span><span class="path">app/build.gradle.kts</span></div>
+      <pre><code>androidTestImplementation(platform(libs.androidx.compose.bom))
+androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+androidTestImplementation(libs.androidx.espresso.core)
+androidTestImplementation(libs.androidx.junit)
+debugImplementation(libs.androidx.compose.ui.test.manifest)</code></pre>
+      <p><code>ui-test-junit4</code> добавляет Compose Rule и API поиска/действий. <code>ui-test-manifest</code> нужен debug-сборке для тестового окружения.</p>
+    </section>
+
+    <section id="structure">
+      <h2>3. Карта тестов проекта</h2>
+      <pre class="tree">app/src/
+├── test/java/com/example/a1lab/
+│   └── DomainUnitTest.kt                 — 5 JUnit-тестов
+└── androidTest/java/com/example/a1lab/
+    ├── RegistrationScreenTest.kt         — 3 теста экрана
+    ├── AppScenarioTest.kt                — 4 сценарных теста
+    └── ApplicationNavigationTest.kt      — 3 сквозных теста</pre>
+      <p class="chapter">Разделение по каталогам одновременно выбирает среду выполнения: <code>test</code> — JVM, <code>androidTest</code> — устройство.</p>
+    </section>
+
+    <section id="unit">
+      <h2>4. JUnit на практике</h2>
+      <h3>4.1. Функция: валидация логина</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">DomainUnitTest.kt</span></div>
+      <pre><code><span class="kw">@Test</span>
+<span class="kw">fun</span> loginValidation_acceptsLoginAndEmailButRejectsMalformedEmail() {
+    assertEquals(ValidationResult.Valid, Validation.login(<span class="str">"standup_42"</span>))
+    assertEquals(ValidationResult.Valid, Validation.login(<span class="str">"user@example.com"</span>))
+    assertTrue(Validation.login(<span class="str">"user@invalid"</span>) <span class="kw">is</span> ValidationResult.Invalid)
+}</code></pre>
+      <p>Проверяются три класса входа: обычный логин, корректный e-mail и строка без доменной зоны. Последняя проверка не даёт принять ошибочный формат только потому, что в строке есть символ <code>@</code>.</p>
+
+      <h3>4.2. Функция: пароль и подтверждение</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">DomainUnitTest.kt</span></div>
+      <pre><code><span class="kw">@Test</span>
+<span class="kw">fun</span> registrationValidation_rejectsShortPasswordAndMismatchedConfirmation() {
+    assertTrue(Validation.password(<span class="str">"12345"</span>.toCharArray()) <span class="kw">is</span> ValidationResult.Invalid)
+    assertEquals(ValidationResult.Valid, Validation.password(<span class="str">"secret1"</span>.toCharArray()))
+    assertTrue(Validation.confirmation(
+        <span class="str">"secret1"</span>.toCharArray(), <span class="str">"secret2"</span>.toCharArray()
+    ) <span class="kw">is</span> ValidationResult.Invalid)
+}</code></pre>
+      <p>Границы важнее случайных значений: пять символов отсекаются, шесть уже допустимы. Затем отдельно проверяется несовпадение паролей.</p>
+
+      <h3>4.3. Проверка хеша и соли</h3>
+      <pre><code><span class="kw">val</span> password = <span class="str">"correct horse"</span>.toCharArray()
+<span class="kw">val</span> first = PasswordVerifier.register(password)
+<span class="kw">val</span> second = PasswordVerifier.register(password)
+
+assertTrue(PasswordVerifier.matches(<span class="str">"correct horse"</span>.toCharArray(), first))
+assertFalse(PasswordVerifier.matches(<span class="str">"wrong horse"</span>.toCharArray(), first))
+assertNotEquals(first.saltHex, second.saltHex)</code></pre>
+      <p>Проверяются правильный пароль, неправильный пароль и случайная соль. Разные соли означают, что одинаковые пароли не дают одинаковый сохранённый результат.</p>
+
+      <h3>4.4. Объект предметной области</h3>
+      <pre><code><span class="kw">val</span> initial = PunchlineState(
+    profile = UserProfile(<span class="str">"alice"</span>, <span class="str">"Alice"</span>, 21),
+    settings = AppSettings(), jokes = emptyList()
+)
+<span class="kw">val</span> updated = initial.copy(
+    settings = initial.settings.copy(themeMode = ThemeMode.DARK, language = LanguageMode.EN)
+)
+assertEquals(<span class="str">"Alice"</span>, initial.profile.displayName)
+assertEquals(ThemeMode.DARK, updated.settings.themeMode)</code></pre>
+      <p>Тест показывает immutability data class: <code>copy()</code> создаёт изменённое состояние, а исходное остаётся прежним.</p>
+
+      <h3>4.5. Сериализация backup</h3>
+      <pre><code><span class="kw">val</span> restored = JokeBackupCodec.decode(
+    JokeBackupCodec.encode(listOf(joke)).toByteArray()
+)
+assertEquals(listOf(joke), restored)
+assertEquals(<span class="str">"backup_15.txt"</span>, JokeBackupCodec.normalizeFileName(<span class="str">"backup/15"</span>))</code></pre>
+      <p>Это round-trip test: объект кодируется, затем декодируется и сравнивается с исходным. Дополнительно проверяется очистка недопустимого символа в имени файла.</p>
+    </section>
+
+    <section id="compose">
+      <h2>5. Compose Test: как устроено взаимодействие</h2>
+      <div class="flow">
+        <div class="flow-step"><b>Rule</b>Создаёт тестовое Compose-окружение</div>
+        <div class="flow-step"><b>Finder</b>Находит узел по тексту или matcher</div>
+        <div class="flow-step"><b>Action</b>Выполняет click или ввод</div>
+        <div class="flow-step"><b>Wait</b>Ждёт стабильное состояние UI</div>
+        <div class="flow-step"><b>Assertion</b>Проверяет ожидаемый экран</div>
+      </div>
+      <p>Compose не является деревом XML-View. Тест работает с деревом семантики: видимый текст, кнопки, поля, кликабельные и текстовые действия доступны через semantic nodes.</p>
+      <table>
+        <thead><tr><th>API</th><th>Назначение</th><th>Пример</th></tr></thead>
+        <tbody>
+          <tr><td><code>createComposeRule()</code></td><td>Проверка отдельного Composable</td><td>Экран регистрации</td></tr>
+          <tr><td><code>createAndroidComposeRule&lt;MainActivity&gt;()</code></td><td>Проверка приложения целиком</td><td>Навигация между экранами</td></tr>
+          <tr><td><code>onNodeWithText</code></td><td>Поиск по отображаемому тексту</td><td><code>onNodeWithText("Войти")</code></td></tr>
+          <tr><td><code>performClick</code></td><td>Нажатие на элемент</td><td><code>.performClick()</code></td></tr>
+          <tr><td><code>performTextInput</code></td><td>Ввод текста в поле</td><td><code>.performTextInput("Алиса")</code></td></tr>
+          <tr><td><code>assertIsDisplayed</code></td><td>Проверка видимости</td><td><code>.assertIsDisplayed()</code></td></tr>
+          <tr><td><code>waitUntil</code></td><td>Ожидание асинхронного условия</td><td>Ответ сети или DataStore</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="registration">
+      <h2>6. Тестирование RegistrationFragment</h2>
+      <h3>6.1. Подготовка тестового экрана</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">RegistrationScreenTest.kt</span></div>
+      <pre><code><span class="kw">@get:Rule</span>
+<span class="kw">val</span> composeRule = createComposeRule()
+
+composeRule.setContent {
+    PunchlineTheme(AppSettings()) {
+        RegistrationFragment(
+            model = RegistrationViewModel(),
+            onBack = {},
+            onRegistered = {}
+        )
+    }
+}</code></pre>
+      <p>Один экран изолирован от <code>MainActivity</code>. Тема применяется та же, что в приложении, поэтому локализованные строки и семантика совпадают с рабочим UI.</p>
+
+      <h3>6.2. Пустой ввод</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">RegistrationScreenTest.kt</span></div>
+      <pre><code>composeRule.onNodeWithText(<span class="str">"Зарегистрироваться"</span>).performClick()
+composeRule.onNodeWithText(
+    <span class="str">"Укажите имя длиной от 2 до 40 символов"</span>
+).assertIsDisplayed()
+composeRule.onNodeWithText(
+    <span class="str">"Введите корректный логин или e-mail"</span>
+).assertIsDisplayed()
+composeRule.onNodeWithText(
+    <span class="str">"Пароль должен содержать от 6 до 64 символов"</span>
+).assertIsDisplayed()</code></pre>
+      <p>Проверяется не просто наличие страницы, а реакция формы на неверный сценарий: после нажатия пользователь остаётся на регистрации и видит ошибки.</p>
+
+      <h3>6.3. Частичный ввод</h3>
+      <pre><code>composeRule.onNodeWithText(<span class="str">"Отображаемое имя"</span>)
+    .performTextInput(<span class="str">"Алиса"</span>)
+composeRule.onNodeWithText(<span class="str">"Зарегистрироваться"</span>).performClick()
+
+composeRule.onNodeWithText(<span class="str">"Алиса"</span>).assertIsDisplayed()
+composeRule.onNodeWithText(<span class="str">"Введите корректный логин или e-mail"</span>)
+    .assertIsDisplayed()</code></pre>
+      <p>Тест подтверждает, что введённое значение сохраняется, а ошибки появляются только у незаполненных или некорректных обязательных полей.</p>
+
+      <h3>6.4. Неверный формат e-mail</h3>
+      <pre><code>composeRule.onNodeWithText(<span class="str">"Логин или e-mail"</span>)
+    .performTextInput(<span class="str">"alice@invalid"</span>)
+composeRule.onNodeWithText(<span class="str">"Пароль"</span>)
+    .performTextInput(<span class="str">"secret1"</span>)
+composeRule.onNodeWithText(<span class="str">"Повторите пароль"</span>)
+    .performTextInput(<span class="str">"secret1"</span>)
+composeRule.onNodeWithText(<span class="str">"Зарегистрироваться"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"Введите корректный логин или e-mail"</span>)
+    .assertIsDisplayed()</code></pre>
+      <p>Остальные поля корректны, поэтому тест изолирует конкретную ошибку: домен отсутствует в e-mail.</p>
+    </section>
+
+    <section id="scenarios">
+      <h2>7. Сквозные и пользовательские сценарии</h2>
+      <h3>7.1. Попытка входа без аккаунта</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">AppScenarioTest.kt</span></div>
+      <pre><code>composeRule.onNodeWithText(<span class="str">"Логин или e-mail"</span>)
+    .performTextInput(<span class="str">"new_user"</span>)
+composeRule.onNodeWithText(<span class="str">"Пароль"</span>)
+    .performTextInput(<span class="str">"secret1"</span>)
+composeRule.onNodeWithText(<span class="str">"Войти"</span>).performClick()
+
+composeRule.onNodeWithText(
+    <span class="str">"Аккаунт не найден. Создайте новый или повторите регистрацию."</span>
+).assertIsDisplayed()</code></pre>
+      <p>Данные проходят синтаксическую валидацию, но зарегистрированного аккаунта нет. Поэтому проверяется бизнес-правило авторизации, а не формат поля.</p>
+
+      <h3>7.2. Полный путь регистрации и входа</h3>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">ApplicationNavigationTest.kt</span></div>
+      <pre><code><span class="kw">@get:Rule</span>
+<span class="kw">val</span> composeRule = createAndroidComposeRule&lt;MainActivity&gt;()
+
+composeRule.onNodeWithText(<span class="str">"Создать аккаунт"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"Отображаемое имя"</span>).performTextInput(<span class="str">"Новый"</span>)
+composeRule.onNodeWithText(<span class="str">"Логин или e-mail"</span>).performTextInput(<span class="str">"newcomer"</span>)
+composeRule.onNodeWithText(<span class="str">"Пароль"</span>).performTextInput(<span class="str">"secret1"</span>)
+composeRule.onNodeWithText(<span class="str">"Повторите пароль"</span>).performTextInput(<span class="str">"secret1"</span>)
+composeRule.onNodeWithText(<span class="str">"Зарегистрироваться"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"С возвращением, Новый!"</span>).assertIsDisplayed()
+composeRule.onNodeWithText(<span class="str">"Продолжить"</span>).assertIsDisplayed()</code></pre>
+      <p>Здесь проверяется вся цепочка: Start → Registration → создание аккаунта → возврат на Start с сохранённым профилем. После ввода пароля второй тест проходит через Content и открывает Settings.</p>
+
+      <h3>7.3. Настройки на реальном Activity</h3>
+      <pre><code>composeRule.onNodeWithText(<span class="str">"Настройки"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"Dark"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"Назад"</span>).performClick()
+composeRule.onNodeWithText(<span class="str">"Моя коллекция шуток"</span>).assertIsDisplayed()</code></pre>
+      <p>Сценарный тест подтверждает переход, действие пользователя и возврат на исходный экран. Отдельный тест в <code>AppScenarioTest</code> дополнительно проверяет сохранение профиля и выбранную тему в состоянии ViewModel.</p>
+    </section>
+
+    <section id="test-double">
+      <h2>8. Тестовый репозиторий вместо реальной сети</h2>
+      <p>ContentViewModel принимает <code>JokeRepository</code> как абстракцию. В тесте вместо Retrofit и Room используется fake, который сразу возвращает нужный сценарий. Это позволяет воспроизводимо проверить офлайн-поведение.</p>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">AppScenarioTest.kt</span></div>
+      <pre><code><span class="kw">private class</span> TestJokeRepository(
+    initialJokes: List&lt;JokeCard&gt; = emptyList(),
+    <span class="kw">private val</span> networkResult: JokeLoadResult = JokeLoadResult(initialJokes)
+) : JokeRepository {
+    <span class="kw">private val</span> storage = MutableStateFlow(initialJokes)
+    <span class="kw">override val</span> jokes = storage
+
+    <span class="kw">override suspend fun</span> fetchPortion(amount: Int, pageIndex: Int): JokeLoadResult {
+        <span class="kw">if</span> (networkResult.jokes.isNotEmpty()) storage.value = networkResult.jokes
+        <span class="kw">return</span> networkResult
+    }
+    <span class="kw">override suspend fun</span> replaceAll(jokes: List&lt;JokeCard&gt;) { storage.value = jokes }
+    <span class="kw">override suspend fun</span> clearAll() { storage.value = emptyList() }
+}</code></pre>
+      <div class="grid">
+        <article class="card span-6"><h3>Сценарий с резервным кэшем</h3><pre><code>networkResult = JokeLoadResult(
+    jokes = emptyList(), usedCache = true,
+    error = JokeLoadError.NO_INTERNET
+)</code></pre><p>На экране остаётся «Сохранённая шутка», затем появляется сообщение о работе из локального кэша.</p></article>
+        <article class="card span-6"><h3>Сценарий без кэша и сети</h3><pre><code>networkResult = JokeLoadResult(
+    jokes = emptyList(), usedCache = false,
+    error = JokeLoadError.NO_INTERNET
+)</code></pre><p>Проверяется пустая коллекция и ошибка сети: «Не удалось загрузить шутки».</p></article>
+      </div>
+      <div class="note"><b>Почему fake лучше реального отключения Wi-Fi.</b> Тест не зависит от модели телефона, оператора, DNS и текущего ответа JokeAPI. Ошибка сети моделируется явно и воспроизводимо.</div>
+    </section>
+
+    <section id="stable">
+      <h2>9. Как тесты сделаны стабильными</h2>
+      <h3>Ожидание асинхронного результата</h3>
+      <p>DataStore и ViewModel обновляют состояние асинхронно. Фиксированный <code>Thread.sleep(1000)</code> был бы медленным и ненадёжным. Вместо него используется условие завершения.</p>
+      <pre><code>composeRule.waitUntil(5_000) {
+    model.state.value.settings.themeMode == ThemeMode.DARK
+}</code></pre>
+      <h3>Изоляция сценария настроек</h3>
+      <p>Перед созданием ViewModel тест сохраняет известное начальное состояние. Это исключает гонку, когда DataStore загружает старые данные уже после действия пользователя.</p>
+      <pre><code>runBlocking {
+    settingsRepository.saveTheme(ThemeMode.LIGHT)
+    settingsRepository.saveProfile(UserProfile(<span class="str">"tester"</span>, <span class="str">"Начальное имя"</span>))
+}
+composeRule.waitUntil(10_000) {
+    model.state.value.settings.themeMode == ThemeMode.LIGHT
+}</code></pre>
+      <h3>Точный поиск поля</h3>
+      <p>Если одинаковый текст может относиться к label и значению, используется matcher по действию ввода:</p>
+      <pre><code>composeRule.onNode(
+    hasSetTextAction() and hasText(<span class="str">"Начальное имя"</span>)
+).performTextClearance()</code></pre>
+      <h3>Правила против flaky-тестов</h3>
+      <ul><li>Не зависеть от интернета и реального API.</li><li>Не полагаться на порядок тестовых методов.</li><li>Перед асинхронной проверкой ждать условие, а не время.</li><li>Для каждого теста создавать изолированную ViewModel и состояние.</li><li>Проверять пользовательский результат, а не внутренние вызовы без необходимости.</li></ul>
+    </section>
+
+    <section id="commands">
+      <h2>10. Команды запуска</h2>
+      <p>Из корня проекта:</p>
+      <pre><code><span class="comment"># Только JUnit-тесты лабораторной</span>
+./gradlew testDebugUnitTest --tests com.example.a1lab.DomainUnitTest --quiet
+
+<span class="comment"># Компиляция инструментальных тестов</span>
+./gradlew assembleDebugAndroidTest --quiet
+
+<span class="comment"># Все Compose-тесты лабораторной на подключённом устройстве</span>
+./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.package=com.example.a1lab --quiet</code></pre>
+      <div class="note warn"><b>Перед защитой.</b> Убедитесь, что устройство видно команде <code>adb devices</code> и имеет состояние <code>device</code>, а не <code>unauthorized</code> или <code>offline</code>.</div>
+    </section>
+
+    <section id="matrix">
+      <h2>11. Матрица тестов</h2>
+      <table>
+        <thead><tr><th>Класс</th><th>Проверка</th><th>Инструмент</th><th>Итог</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="5"><code>DomainUnitTest</code></td><td>Логин и e-mail</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Длина и совпадение пароля</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Проверка хеша и соли</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Состояние <code>PunchlineState</code></td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Backup encode/decode</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td rowspan="3"><code>RegistrationScreenTest</code></td><td>Пустой ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
+          <tr><td>Частичный ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
+          <tr><td>Неверный e-mail</td><td>Compose</td><td class="pass">PASS</td></tr>
+          <tr><td rowspan="4"><code>AppScenarioTest</code></td><td>Вход без аккаунта</td><td>Compose</td><td class="pass">PASS</td></tr>
+          <tr><td>Offline с кэшем</td><td>Compose + fake</td><td class="pass">PASS</td></tr>
+          <tr><td>Offline без кэша</td><td>Compose + fake</td><td class="pass">PASS</td></tr>
+          <tr><td>Изменение настроек</td><td>Compose + ViewModel</td><td class="pass">PASS</td></tr>
+          <tr><td rowspan="3"><code>ApplicationNavigationTest</code></td><td>Успешная регистрация</td><td>Android Compose Rule</td><td class="pass">PASS</td></tr>
+          <tr><td>Вход и открытие Settings</td><td>Android Compose Rule</td><td class="pass">PASS</td></tr>
+          <tr><td>Смена темы и возврат</td><td>Android Compose Rule</td><td class="pass">PASS</td></tr>
+        </tbody>
+      </table>
+      <p><b>Фактический результат:</b> JUnit — 5/5, инструментальные тесты — 10/10.</p>
+    </section>
+
+    <section id="demo">
+      <h2>12. План демонстрации на 8–10 минут</h2>
+      <h3>0:00–1:00 · Постановка</h3>
+      <ul><li>Назвать два уровня: JUnit для чистой логики и Compose Test для UI/сценариев.</li><li>Открыть дерево <code>src/test</code> и <code>src/androidTest</code>.</li><li>Уточнить, что UI и бизнес-логика приложения не переписывались под тесты.</li></ul>
+      <h3>1:00–2:30 · JUnit</h3>
+      <ol><li>Запустить <code>DomainUnitTest</code>.</li><li>Открыть тест валидации логина и объяснить три набора данных.</li><li>Показать тест <code>PunchlineState.copy()</code>: исходное состояние не меняется.</li><li>Коротко упомянуть round-trip тест резервной копии.</li></ol>
+      <h3>2:30–4:30 · RegistrationFragment</h3>
+      <ol><li>Запустить <code>RegistrationScreenTest</code>.</li><li>Показать пустой ввод и три сообщения об ошибках.</li><li>Показать частичный ввод: имя остаётся, остальные ошибки сохраняются.</li><li>Показать <code>alice@invalid</code> как негативную проверку формата.</li></ol>
+      <h3>4:30–6:30 · Пользовательские сценарии</h3>
+      <ol><li>Запустить <code>AppScenarioTest</code>.</li><li>Показать fake-репозиторий и два состояния: <code>usedCache=true/false</code>.</li><li>Объяснить, почему fake делает тест независимым от сети.</li><li>Показать ожидание через <code>waitUntil</code> при изменении настроек.</li></ol>
+      <h3>6:30–8:30 · Сквозной путь</h3>
+      <ol><li>Запустить <code>ApplicationNavigationTest</code>.</li><li>Пройти по шагам: Start → Registration → authenticated Start → Content → Settings.</li><li>Показать смену темы и возврат в Content.</li><li>Обратить внимание, что тест использует настоящий <code>MainActivity</code>.</li></ol>
+      <h3>8:30–10:00 · Итог</h3>
+      <ul><li>5 JUnit и 10 Compose-тестов, все проходят.</li><li>Позитивные и негативные проверки присутствуют на обоих уровнях.</li><li>Есть проверки авторизации, регистрации, сети/кэша, настроек и навигации.</li></ul>
+      <div class="note ok"><b>Что сказать в финале.</b> Модульные тесты быстро проверяют правила предметной области; Compose-тесты подтверждают, что эти правила доступны пользователю через реальные экраны и переходы.</div>
+    </section>
+
+    <section id="questions">
+      <h2>13. Вероятные вопросы</h2>
+      <details class="question"><summary>Почему не все проверки сделаны через JUnit?</summary><p>JUnit не видит дерево Compose-семантики и реальные переходы Activity. Поэтому экран и навигация проверяются инструментально, а быстрые правила остаются на JVM.</p></details>
+      <details class="question"><summary>Почему для офлайна не отключали Wi-Fi в тесте?</summary><p>Результат зависел бы от окружения. Fake-репозиторий явно возвращает <code>NO_INTERNET</code> и задаёт наличие кэша, поэтому тест воспроизводим.</p></details>
+      <details class="question"><summary>Почему тест настроек ждёт состояние, а не использует sleep?</summary><p>DataStore асинхронный. Условие максимизирует скорость и завершается сразу после готовности; фиксированная пауза может быть слишком короткой или избыточно длинной.</p></details>
+      <details class="question"><summary>Проверяется ли внутренняя реализация?</summary><p>В основном проверяется наблюдаемый результат: сообщения, элементы экрана и опубликованное <code>StateFlow</code>. Только fake-репозиторий подменяет внешнюю границу приложения.</p></details>
+      <details class="question"><summary>Что даёт <code>createAndroidComposeRule&lt;MainActivity&gt;()</code>?</summary><p>Запускает реальную Activity и позволяет тестировать навигацию и интеграцию экранов, а не только отдельный Composable.</p></details>
+      <details class="question"><summary>Можно ли запустить всё без устройства?</summary><p>JUnit-часть — да. Compose-инструментальные тесты требуют Android-устройства или эмулятора, потому что используют Android runtime и приложение.</p></details>
+    </section>
+  </main>
+</div>
+</body>
+</html>

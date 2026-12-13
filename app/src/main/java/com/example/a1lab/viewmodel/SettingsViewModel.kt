@@ -3,6 +3,7 @@ package com.example.a1lab.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.a1lab.data.JokeRepository
 import com.example.a1lab.data.storage.BackupState
 import com.example.a1lab.data.storage.JokeBackupRepository
 import com.example.a1lab.data.storage.SettingsRepository
@@ -36,6 +37,7 @@ class SettingsViewModel(
     initial: PunchlineState,
     private val settingsRepository: SettingsRepository,
     private val backupRepository: JokeBackupRepository,
+    private val jokeRepository: JokeRepository,
     private val requestFileAccess: (() -> Unit) -> Unit = { it() }
 ) : ViewModel() {
     private var snapshot = initial
@@ -126,7 +128,8 @@ class SettingsViewModel(
             ) {
                 val restored = backupRepository.restore(snapshot.settings.backupFileName)
                     ?: throw IllegalStateException("Резервная копия не найдена")
-                snapshot = snapshot.copy(jokes = restored)
+                jokeRepository.replaceAll(restored)
+                snapshot = snapshot.copy(jokes = jokeRepository.getAll())
                 update { copy(settings = snapshot.settings) }
                 refreshBackupInfoInternal()
             }
@@ -146,8 +149,11 @@ class SettingsViewModel(
     }
 
     fun clearCatalog() {
-        snapshot = snapshot.copy(jokes = emptyList())
-        messages.trySend("Коллекция шуток очищена")
+        viewModelScope.launch {
+            jokeRepository.clearAll()
+            snapshot = snapshot.copy(jokes = emptyList())
+            messages.trySend("Коллекция шуток очищена")
+        }
     }
 
     fun snapshot() = snapshot

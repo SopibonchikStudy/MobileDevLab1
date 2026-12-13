@@ -19,6 +19,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.a1lab.data.RemoteJokeRepository
 import com.example.a1lab.data.storage.JokeBackupRepository
 import com.example.a1lab.data.storage.SettingsRepository
+import com.example.a1lab.data.storage.room.PunchlineDatabase
+import com.example.a1lab.data.storage.room.RoomJokeRepository
 import com.example.a1lab.domain.RegisteredAccount
 import com.example.a1lab.logging.LoggedActivity
 import com.example.a1lab.navigation.ContentRoute
@@ -49,7 +51,10 @@ class MainActivity : LoggedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val jokeRepository = RemoteJokeRepository(applicationContext)
+        val jokeRepository = RemoteJokeRepository(
+            context = applicationContext,
+            room = RoomJokeRepository(PunchlineDatabase.getInstance(applicationContext).jokeDao())
+        )
         val settingsRepository = SettingsRepository(applicationContext)
         val backupRepository = JokeBackupRepository(applicationContext)
         setContent {
@@ -115,6 +120,7 @@ class MainActivity : LoggedActivity() {
                                             route.state,
                                             settingsRepository,
                                             backupRepository,
+                                            jokeRepository,
                                             ::runWithStoragePermission
                                         )
                                     }

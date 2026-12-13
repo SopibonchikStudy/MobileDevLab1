@@ -48,6 +48,7 @@ fun ContentScreen(
     state: ContentUiState,
     onSettings: () -> Unit,
     onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
     onRestoreBackup: () -> Unit,
     onExit: () -> Unit,
     snackbarHost: @Composable () -> Unit
@@ -93,8 +94,15 @@ fun ContentScreen(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
-                            OutlinedButton(
+                            Button(
                                 onClick = onRefresh,
+                                enabled = !state.isLoading,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.refresh_catalog))
+                            }
+                            OutlinedButton(
+                                onClick = onLoadMore,
                                 enabled = !state.isLoading,
                                 modifier = Modifier.fillMaxWidth()
                             ) {

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import com.example.a1lab.domain.JokeCard
 import java.io.File
 import java.io.IOException
@@ -42,7 +43,12 @@ class JokeBackupRepository(private val context: Context) {
         withContext(Dispatchers.IO) {
             val name = normalize(requestedName)
             writeExternal(name, JokeBackupCodec.encode(jokes).toByteArray())
-            externalInfo(name) ?: throw IOException("Backup file was not created")
+            val info = externalInfo(name) ?: throw IOException("Backup file was not created")
+            if (!internalFile.delete() && internalFile.exists()) {
+                deleteExternal(name)
+                throw IOException("Cannot delete internal backup")
+            }
+            info
         }
 
     suspend fun deleteExternalKeepingInternal(requestedName: String) = withContext(Dispatchers.IO) {
@@ -165,6 +171,7 @@ class JokeBackupRepository(private val context: Context) {
         const val INTERNAL_FILE_NAME = "backup.txt"
         const val SUBDIRECTORY = "Punchline"
         val STORAGE_RELATIVE_PATH = "${Environment.DIRECTORY_DOWNLOADS}/$SUBDIRECTORY/"
+        @RequiresApi(Build.VERSION_CODES.Q)
         val DOWNLOADS_URI: Uri = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     }
 }

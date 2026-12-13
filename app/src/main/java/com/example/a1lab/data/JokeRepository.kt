@@ -6,12 +6,13 @@ import android.net.NetworkCapabilities
 import com.example.a1lab.data.network.JokeApi
 import com.example.a1lab.data.network.JokeApiClient
 import com.example.a1lab.data.network.JokeResponse
+import com.example.a1lab.data.storage.room.RoomJokeRepository
 import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.JokeCategory
 import com.example.a1lab.domain.JokeType
-import com.google.gson.Gson
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import retrofit2.Response
 
@@ -24,16 +25,24 @@ data class JokeLoadResult(
 )
 
 interface JokeRepository {
+    val jokes: Flow<List<JokeCard>>
+
+    suspend fun getAll(): List<JokeCard>
     suspend fun fetchPortion(amount: Int): JokeLoadResult
-    suspend fun loadCached(): List<JokeCard>
+    suspend fun replaceAll(jokes: List<JokeCard>)
+    suspend fun clearAll()
 }
 
 class RemoteJokeRepository(
     context: Context,
-    private val api: JokeApi = JokeApiClient.service
+    private val api: JokeApi = JokeApiClient.service,
+    private val room: RoomJokeRepository
 ) : JokeRepository {
     private val appContext = context.applicationContext
-    private val cache = JokeCache(appContext)
+
+    override val jokes: Flow<List<JokeCard>> = room.observeAll()
+
+    override suspend fun getAll(): List<JokeCard> = withContext(Dispatchers.IO) { room.getAll() }
 
     override suspend fun fetchPortion(amount: Int): JokeLoadResult = withContext(Dispatchers.IO) {
         if (!isOnline()) return@withContext cachedFailure(JokeLoadError.NO_INTERNET)
@@ -48,7 +57,7 @@ class RemoteJokeRepository(
             val received = body.jokes.orEmpty().mapNotNull(JokeResponse::toJokeCard)
             if (received.isEmpty()) return@withContext cachedFailure(JokeLoadError.EMPTY_RESPONSE)
 
-            cache.save((cache.load() + received).distinctBy(JokeCard::id))
+            room.insertAll(received)
             JokeLoadResult(received)
         } catch (error: IOException) {
             cachedFailure(JokeLoadError.NO_INTERNET)
@@ -57,11 +66,15 @@ class RemoteJokeRepository(
         }
     }
 
-    override suspend fun loadCached(): List<JokeCard> = withContext(Dispatchers.IO) {
-        cache.load()
+    override suspend fun replaceAll(jokes: List<JokeCard>) = withContext(Dispatchers.IO) {
+        room.replaceAll(jokes)
     }
 
-    private fun cachedFailure(
+    override suspend fun clearAll() = withContext(Dispatchers.IO) {
+        room.clear()
+    }
+
+    private suspend fun cachedFailure(
         reason: JokeLoadError,
         response: Response<*>? = null
     ): JokeLoadResult {
@@ -70,7 +83,7 @@ class RemoteJokeRepository(
             response != null -> JokeLoadError.SERVER
             else -> reason
         }
-        val cached = cache.load()
+        val cached = room.getAll()
         return JokeLoadResult(
             jokes = cached,
             usedCache = cached.isNotEmpty(),
@@ -86,26 +99,6 @@ class RemoteJokeRepository(
 
     private companion object {
         const val MAX_PORTION_SIZE = 10
-    }
-}
-
-private class JokeCache(context: Context) {
-    private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-    private val gson = Gson()
-
-    fun load(): List<JokeCard> = runCatching {
-        preferences.getString(CACHE_KEY, null)
-            ?.let { gson.fromJson(it, Array<JokeCard>::class.java)?.toList() }
-            .orEmpty()
-    }.getOrDefault(emptyList())
-
-    fun save(jokes: List<JokeCard>) {
-        preferences.edit().putString(CACHE_KEY, gson.toJson(jokes)).apply()
-    }
-
-    private companion object {
-        const val PREFERENCES_NAME = "joke_api_cache"
-        const val CACHE_KEY = "jokes"
     }
 }
 

@@ -33,42 +33,47 @@ class ContentViewModel(
     val state: StateFlow<ContentUiState> = mutable.asStateFlow()
     private val messages = Channel<String>(Channel.BUFFERED)
     val events = messages.receiveAsFlow()
+    private var initialRoomCheckCompleted = false
 
     init {
-        loadStartupPortion()
+        observeDatabase()
     }
 
-    private fun loadStartupPortion() {
-        if (mutable.value.isLoading) return
+    private fun observeDatabase() {
         mutable.value = mutable.value.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            val cached = repository.loadCached()
-            if (cached.isNotEmpty()) {
-                snapshot = snapshot.copy(jokes = cached)
-                mutable.value = snapshot.toUiState()
-                return@launch
+            repository.jokes.collect { jokes ->
+                snapshot = snapshot.copy(jokes = jokes)
+                mutable.value = mutable.value.copy(jokes = jokes)
+                if (!initialRoomCheckCompleted) {
+                    initialRoomCheckCompleted = true
+                    if (jokes.isEmpty()) requestPortion("Загружена первая порция шуток")
+                    else mutable.value = mutable.value.copy(isLoading = false)
+                }
             }
-            requestPortion()
         }
+    }
+
+    fun refresh() {
+        if (mutable.value.isLoading) return
+        mutable.value = mutable.value.copy(isLoading = true, error = null)
+        viewModelScope.launch { requestPortion("Список обновлён из сети") }
     }
 
     fun loadNextPage() {
         if (mutable.value.isLoading) return
         mutable.value = mutable.value.copy(isLoading = true, error = null)
-        viewModelScope.launch { requestPortion() }
+        viewModelScope.launch { requestPortion("Загружена новая порция шуток") }
     }
 
-    private suspend fun requestPortion() {
+    private suspend fun requestPortion(successMessage: String) {
         val result = repository.fetchPortion(PAGE_SIZE)
 
         if (result.jokes.isNotEmpty() && result.error == null) {
-            val merged = (snapshot.jokes + result.jokes).distinctBy(JokeCard::id)
-            snapshot = snapshot.copy(jokes = merged)
-            mutable.value = snapshot.toUiState()
-            messages.trySend("Загружена новая порция шуток")
+            mutable.value = mutable.value.copy(isLoading = false, isOffline = false, error = null)
+            messages.trySend(successMessage)
         } else if (result.usedCache) {
-            if (snapshot.jokes.isEmpty()) snapshot = snapshot.copy(jokes = result.jokes)
-            mutable.value = snapshot.toUiState().copy(
+            mutable.value = mutable.value.copy(
                 isLoading = false,
                 isOffline = result.error == JokeLoadError.NO_INTERNET,
                 error = result.error
@@ -90,9 +95,15 @@ class ContentViewModel(
     }
 
     fun replaceState(updated: PunchlineState) {
-        if (updated == snapshot) return
-        snapshot = updated
-        mutable.value = updated.toUiState()
+        val currentJokes = mutable.value.jokes
+        val merged = updated.copy(jokes = currentJokes)
+        if (merged == snapshot) return
+        snapshot = merged
+        mutable.value = merged.toUiState().copy(
+            isLoading = mutable.value.isLoading,
+            isOffline = mutable.value.isOffline,
+            error = mutable.value.error
+        )
     }
 
     fun snapshot() = snapshot

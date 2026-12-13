@@ -29,10 +29,6 @@ data class StoredSettings(
     val avatar: String? = null
 )
 
-/**
- * Профиль хранится в SharedPreferences, а параметры оформления — в Preferences DataStore.
- * Запись DataStore выполняется корутинами, поэтому методы изменения объявлены suspend.
- */
 class SettingsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)

@@ -1,5 +1,7 @@
 package com.example.a1lab.domain
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -24,7 +26,9 @@ data class UserProfile(
 )
 
 @Serializable
+@Entity(tableName = "jokes")
 data class JokeCard(
+    @PrimaryKey
     val id: Int,
     val category: JokeCategory,
     val type: JokeType,

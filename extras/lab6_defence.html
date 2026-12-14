@@ -416,7 +416,7 @@ composeRule.waitUntil(10_000) {
           <tr><td>Проверка хеша и соли</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td rowspan="3"><code>PunchlineStateUnitTest</code></td><td>Начальные свойства</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td>Изменение через <code>copy()</code></td><td>JUnit</td><td class="pass">PASS</td></tr>
-          <tr><td>Сохранение и восстановление</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Изменение коллекции шуток</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td rowspan="3"><code>RegistrationScreenTest</code></td><td>Пустой ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
           <tr><td>Частичный ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
           <tr><td>Неверный e-mail</td><td>Compose</td><td class="pass">PASS</td></tr>
@@ -437,7 +437,7 @@ composeRule.waitUntil(10_000) {
       <h3>0:00–1:00 · Постановка</h3>
       <ul><li>Назвать два уровня: JUnit для чистой логики и Compose Test для UI/сценариев.</li><li>Открыть дерево <code>src/test</code> и <code>src/androidTest</code>.</li><li>Уточнить, что UI и бизнес-логика приложения не переписывались под тесты.</li></ul>
       <h3>1:00–2:30 · JUnit</h3>
-      <ol><li>Запустить <code>FunctionUnitTest</code>.</li><li>Открыть тест валидации логина и объяснить три набора данных.</li><li>Запустить <code>PunchlineStateUnitTest</code>.</li><li>Показать тест <code>PunchlineState.copy()</code>: исходное состояние не меняется.</li><li>Коротко упомянуть сохранение и восстановление коллекции.</li></ol>
+      <ol><li>Запустить <code>FunctionUnitTest</code>.</li><li>Открыть тест валидации логина и объяснить три набора данных.</li><li>Запустить <code>PunchlineStateUnitTest</code>.</li><li>Показать изменение профиля, настроек и коллекции через <code>PunchlineState.copy()</code>.</li><li>Подчеркнуть, что исходный объект остаётся неизменным.</li></ol>
       <h3>2:30–4:30 · RegistrationFragment</h3>
       <ol><li>Запустить <code>RegistrationScreenTest</code>.</li><li>Показать пустой ввод и три сообщения об ошибках.</li><li>Показать частичный ввод: имя остаётся, остальные ошибки сохраняются.</li><li>Показать <code>alice@invalid</code> как негативную проверку формата.</li></ol>
       <h3>4:30–6:30 · Пользовательские сценарии</h3>

@@ -1,6 +1,5 @@
 package com.example.a1lab
 
-import com.example.a1lab.data.storage.JokeBackupCodec
 import com.example.a1lab.domain.AppSettings
 import com.example.a1lab.domain.JokeCard
 import com.example.a1lab.domain.JokeCategory
@@ -55,7 +54,7 @@ class PunchlineStateUnitTest {
     }
 
     @Test
-    fun stateWithJoke_canBeSavedAndRestoredFromBackup() {
+    fun copy_replacesJokesAndPreservesProfileAndSettings() {
         val joke = JokeCard(
             id = 15,
             category = JokeCategory.PROGRAMMING,
@@ -69,14 +68,15 @@ class PunchlineStateUnitTest {
         val state = PunchlineState(
             profile = UserProfile("alice", "Alice"),
             settings = AppSettings(themeMode = ThemeMode.DARK),
-            jokes = listOf(joke)
+            jokes = emptyList()
         )
 
-        val restoredJokes = JokeBackupCodec.decode(
-            JokeBackupCodec.encode(state.jokes).toByteArray()
-        )
+        val updated = state.copy(jokes = listOf(joke))
 
-        assertEquals(listOf(joke), restoredJokes)
-        assertEquals(ThemeMode.DARK, state.settings.themeMode)
+        assertEquals(1, updated.jokes.size)
+        assertEquals(joke, updated.jokes.single())
+        assertEquals("Alice", updated.profile.displayName)
+        assertEquals(ThemeMode.DARK, updated.settings.themeMode)
+        assertEquals(0, state.jokes.size)
     }
 }

@@ -99,9 +99,9 @@
     <section id="summary">
       <h2>Коротко о работе</h2>
       <div class="metrics">
-        <div class="metric"><b>5</b><span>JUnit-тестов на JVM</span></div>
+        <div class="metric"><b>6</b><span>JUnit-тестов на JVM</span></div>
         <div class="metric"><b>10</b><span>инструментальных Compose-тестов</span></div>
-        <div class="metric"><b>15/15</b><span>пройдено без ошибок</span></div>
+        <div class="metric"><b>16/16</b><span>пройдено без ошибок</span></div>
       </div>
       <div class="grid">
         <article class="card span-4"><h3>Что тестируется</h3><p>Валидация, хеширование пароля, доменная модель, backup codec, регистрация, вход, сеть и кэш, настройки, навигация.</p></article>
@@ -125,7 +125,7 @@ assertTrue(result <span class="kw">is</span> ValidationResult.Invalid)      <spa
       <table>
         <thead><tr><th>Уровень</th><th>Где выполняется</th><th>Что проверяет</th><th>В проекте</th></tr></thead>
         <tbody>
-          <tr><td>Модульный</td><td>JVM, <code>src/test</code></td><td>Функции и модели без Android UI</td><td><code>DomainUnitTest</code></td></tr>
+          <tr><td>Модульный</td><td>JVM, <code>src/test</code></td><td>Функции и модели без Android UI</td><td><code>FunctionUnitTest</code>, <code>PunchlineStateUnitTest</code></td></tr>
           <tr><td>Компонентный UI</td><td>Устройство, <code>src/androidTest</code></td><td>Один экран и его поведение</td><td><code>RegistrationScreenTest</code></td></tr>
           <tr><td>Сквозной</td><td>Устройство</td><td>Переходы между экранами и результат сценария</td><td><code>ApplicationNavigationTest</code></td></tr>
         </tbody>
@@ -153,7 +153,8 @@ debugImplementation(libs.androidx.compose.ui.test.manifest)</code></pre>
       <h2>3. Карта тестов проекта</h2>
       <pre class="tree">app/src/
 ├── test/java/com/example/a1lab/
-│   └── DomainUnitTest.kt                 — 5 JUnit-тестов
+│   ├── FunctionUnitTest.kt               — 3 JUnit-теста функций
+│   └── PunchlineStateUnitTest.kt         — 3 JUnit-теста объекта
 └── androidTest/java/com/example/a1lab/
     ├── RegistrationScreenTest.kt         — 3 теста экрана
     ├── AppScenarioTest.kt                — 4 сценарных теста
@@ -164,7 +165,7 @@ debugImplementation(libs.androidx.compose.ui.test.manifest)</code></pre>
     <section id="unit">
       <h2>4. JUnit на практике</h2>
       <h3>4.1. Функция: валидация логина</h3>
-      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">DomainUnitTest.kt</span></div>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">FunctionUnitTest.kt</span></div>
       <pre><code><span class="kw">@Test</span>
 <span class="kw">fun</span> loginValidation_acceptsLoginAndEmailButRejectsMalformedEmail() {
     assertEquals(ValidationResult.Valid, Validation.login(<span class="str">"standup_42"</span>))
@@ -174,7 +175,7 @@ debugImplementation(libs.androidx.compose.ui.test.manifest)</code></pre>
       <p>Проверяются три класса входа: обычный логин, корректный e-mail и строка без доменной зоны. Последняя проверка не даёт принять ошибочный формат только потому, что в строке есть символ <code>@</code>.</p>
 
       <h3>4.2. Функция: пароль и подтверждение</h3>
-      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">DomainUnitTest.kt</span></div>
+      <div class="code-meta"><span class="lines">Kotlin</span><span class="path">FunctionUnitTest.kt</span></div>
       <pre><code><span class="kw">@Test</span>
 <span class="kw">fun</span> registrationValidation_rejectsShortPasswordAndMismatchedConfirmation() {
     assertTrue(Validation.password(<span class="str">"12345"</span>.toCharArray()) <span class="kw">is</span> ValidationResult.Invalid)
@@ -393,7 +394,8 @@ composeRule.waitUntil(10_000) {
       <h2>10. Команды запуска</h2>
       <p>Из корня проекта:</p>
       <pre><code><span class="comment"># Только JUnit-тесты лабораторной</span>
-./gradlew testDebugUnitTest --tests com.example.a1lab.DomainUnitTest --quiet
+./gradlew testDebugUnitTest --tests com.example.a1lab.FunctionUnitTest \
+  --tests com.example.a1lab.PunchlineStateUnitTest --quiet
 
 <span class="comment"># Компиляция инструментальных тестов</span>
 ./gradlew assembleDebugAndroidTest --quiet
@@ -409,11 +411,12 @@ composeRule.waitUntil(10_000) {
       <table>
         <thead><tr><th>Класс</th><th>Проверка</th><th>Инструмент</th><th>Итог</th></tr></thead>
         <tbody>
-          <tr><td rowspan="5"><code>DomainUnitTest</code></td><td>Логин и e-mail</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td rowspan="3"><code>FunctionUnitTest</code></td><td>Логин и e-mail</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td>Длина и совпадение пароля</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td>Проверка хеша и соли</td><td>JUnit</td><td class="pass">PASS</td></tr>
-          <tr><td>Состояние <code>PunchlineState</code></td><td>JUnit</td><td class="pass">PASS</td></tr>
-          <tr><td>Backup encode/decode</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td rowspan="3"><code>PunchlineStateUnitTest</code></td><td>Начальные свойства</td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Изменение через <code>copy()</code></td><td>JUnit</td><td class="pass">PASS</td></tr>
+          <tr><td>Сохранение и восстановление</td><td>JUnit</td><td class="pass">PASS</td></tr>
           <tr><td rowspan="3"><code>RegistrationScreenTest</code></td><td>Пустой ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
           <tr><td>Частичный ввод</td><td>Compose</td><td class="pass">PASS</td></tr>
           <tr><td>Неверный e-mail</td><td>Compose</td><td class="pass">PASS</td></tr>
@@ -426,7 +429,7 @@ composeRule.waitUntil(10_000) {
           <tr><td>Смена темы и возврат</td><td>Android Compose Rule</td><td class="pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><b>Фактический результат:</b> JUnit — 5/5, инструментальные тесты — 10/10.</p>
+      <p><b>Фактический результат:</b> JUnit — 6/6, инструментальные тесты — 10/10.</p>
     </section>
 
     <section id="demo">
@@ -434,7 +437,7 @@ composeRule.waitUntil(10_000) {
       <h3>0:00–1:00 · Постановка</h3>
       <ul><li>Назвать два уровня: JUnit для чистой логики и Compose Test для UI/сценариев.</li><li>Открыть дерево <code>src/test</code> и <code>src/androidTest</code>.</li><li>Уточнить, что UI и бизнес-логика приложения не переписывались под тесты.</li></ul>
       <h3>1:00–2:30 · JUnit</h3>
-      <ol><li>Запустить <code>DomainUnitTest</code>.</li><li>Открыть тест валидации логина и объяснить три набора данных.</li><li>Показать тест <code>PunchlineState.copy()</code>: исходное состояние не меняется.</li><li>Коротко упомянуть round-trip тест резервной копии.</li></ol>
+      <ol><li>Запустить <code>FunctionUnitTest</code>.</li><li>Открыть тест валидации логина и объяснить три набора данных.</li><li>Запустить <code>PunchlineStateUnitTest</code>.</li><li>Показать тест <code>PunchlineState.copy()</code>: исходное состояние не меняется.</li><li>Коротко упомянуть сохранение и восстановление коллекции.</li></ol>
       <h3>2:30–4:30 · RegistrationFragment</h3>
       <ol><li>Запустить <code>RegistrationScreenTest</code>.</li><li>Показать пустой ввод и три сообщения об ошибках.</li><li>Показать частичный ввод: имя остаётся, остальные ошибки сохраняются.</li><li>Показать <code>alice@invalid</code> как негативную проверку формата.</li></ol>
       <h3>4:30–6:30 · Пользовательские сценарии</h3>
@@ -442,7 +445,7 @@ composeRule.waitUntil(10_000) {
       <h3>6:30–8:30 · Сквозной путь</h3>
       <ol><li>Запустить <code>ApplicationNavigationTest</code>.</li><li>Пройти по шагам: Start → Registration → authenticated Start → Content → Settings.</li><li>Показать смену темы и возврат в Content.</li><li>Обратить внимание, что тест использует настоящий <code>MainActivity</code>.</li></ol>
       <h3>8:30–10:00 · Итог</h3>
-      <ul><li>5 JUnit и 10 Compose-тестов, все проходят.</li><li>Позитивные и негативные проверки присутствуют на обоих уровнях.</li><li>Есть проверки авторизации, регистрации, сети/кэша, настроек и навигации.</li></ul>
+      <ul><li>6 JUnit и 10 Compose-тестов, все проходят.</li><li>Позитивные и негативные проверки присутствуют на обоих уровнях.</li><li>Есть проверки авторизации, регистрации, сети/кэша, настроек и навигации.</li></ul>
       <div class="note ok"><b>Что сказать в финале.</b> Модульные тесты быстро проверяют правила предметной области; Compose-тесты подтверждают, что эти правила доступны пользователю через реальные экраны и переходы.</div>
     </section>
 
